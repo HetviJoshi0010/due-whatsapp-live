@@ -14,14 +14,14 @@
   <div id="loginBox">
     <h3>Login</h3>
     <input id="pw" type="password" placeholder="Password" />
-    <button onclick="login()">Login</button>
+    <button id="loginBtn" onclick="login()">Login</button>
   </div>
 
   <div id="appBox" style="display:none;">
     <h3>Upload Excel (Contact Name, Number, Due Date, Payment Status)</h3>
     <form id="upForm">
       <input type="file" name="excelFile" accept=".xlsx,.xls,.csv" required />
-      <button type="submit">Upload</button>
+      <button id="uploadBtn" type="submit">Upload</button>
     </form>
     <p id="msg"></p>
     <table>
@@ -33,56 +33,93 @@
   </div>
 
   <script>
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     async function login() {
-      const r = await fetch("/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: document.getElementById("pw").value })
-      });
-      if (!r.ok) return alert("Invalid password");
-      document.getElementById("loginBox").style.display = "none";
-      document.getElementById("appBox").style.display = "block";
-      loadRows();
+      const btn = document.getElementById("loginBtn");
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: document.getElementById("pw").value })
+        });
+        if (!r.ok) return alert("Invalid password");
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("appBox").style.display = "block";
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function loadRows() {
       const r = await fetch("/api/reminders");
-      if (r.status === 401) return;
+      if (r.status === 401) {
+        document.getElementById("appBox").style.display = "none";
+        document.getElementById("loginBox").style.display = "block";
+        return;
+      }
       const { rows } = await r.json();
       document.getElementById("rows").innerHTML = rows.map(x => `
         <tr>
-          <td>${x.contact_name}</td>
-          <td>${x.number}</td>
-          <td>${x.due_date}</td>
-          <td>${x.payment_status}</td>
-          <td>${x.msg_status}${x.error_msg ? " (" + x.error_msg + ")" : ""}</td>
+          <td>${escapeHtml(x.contact_name)}</td>
+          <td>${escapeHtml(x.number)}</td>
+          <td>${escapeHtml(x.due_date)}</td>
+          <td>${escapeHtml(x.payment_status)}</td>
+          <td>${escapeHtml(x.msg_status)}${x.error_msg ? " (" + escapeHtml(x.error_msg) + ")" : ""}</td>
           <td>
-            <button onclick="toggleDone(${x.id})">${x.payment_status === "done" ? "Mark Pending" : "Mark Done"}</button>
-            <button onclick="testSend(${x.id})">Test Send</button>
+            <button onclick="toggleDone(${Number(x.id)}, this)">${x.payment_status === "done" ? "Mark Pending" : "Mark Done"}</button>
+            <button onclick="testSend(${Number(x.id)}, this)">Test Send</button>
           </td>
         </tr>
       `).join("");
     }
 
-    async function toggleDone(id) {
-      await fetch(`/api/reminders/${id}/done`, { method: "POST" });
-      loadRows();
+    async function toggleDone(id, btn) {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}/done`, { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return alert(d.error || "Failed to update status");
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
     }
 
-    async function testSend(id) {
-      const r = await fetch(`/api/reminders/${id}/test`, { method: "POST" });
-      const d = await r.json();
-      alert(d.ok ? "Test message sent" : d.error);
-      loadRows();
+    async function testSend(id, btn) {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}/test`, { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        alert(d.ok ? "Test message sent" : (d.error || "Test send failed"));
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     document.getElementById("upForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const r = await fetch("/api/upload", { method: "POST", body: new FormData(e.target) });
-      const d = await r.json();
-      document.getElementById("msg").textContent = d.ok ? `Imported ${d.count} rows` : d.error;
-      e.target.reset();
-      loadRows();
+      const btn = document.getElementById("uploadBtn");
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/upload", { method: "POST", body: new FormData(e.target) });
+        const d = await r.json().catch(() => ({}));
+        document.getElementById("msg").textContent = d.ok ? `Imported ${d.count} rows` : (d.error || "Upload failed");
+        if (d.ok) e.target.reset();
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
     });
   </script>
 </body>
