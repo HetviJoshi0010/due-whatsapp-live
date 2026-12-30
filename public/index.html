@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <title>Due Date WhatsApp Panel</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 16px; }
+    body { font-family: Arial, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 16px; }
     table { width: 100%; border-collapse: collapse; margin-top: 16px; }
     th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
-    button { padding: 6px 12px; cursor: pointer; }
+    button { padding: 6px 10px; cursor: pointer; margin-right: 4px; margin-bottom: 4px; }
   </style>
 </head>
 <body>
@@ -26,7 +26,15 @@
     <p id="msg"></p>
     <table>
       <thead>
-        <tr><th>Name</th><th>Number</th><th>Due Date</th><th>Payment</th><th>Message</th><th>Actions</th></tr>
+        <tr>
+          <th>Name</th>
+          <th>Number</th>
+          <th>Due Date</th>
+          <th>Payment</th>
+          <th>Auto</th>
+          <th>Message</th>
+          <th>Actions</th>
+        </tr>
       </thead>
       <tbody id="rows"></tbody>
     </table>
@@ -68,19 +76,26 @@
         return;
       }
       const { rows } = await r.json();
-      document.getElementById("rows").innerHTML = rows.map(x => `
-        <tr>
-          <td>${escapeHtml(x.contact_name)}</td>
-          <td>${escapeHtml(x.number)}</td>
-          <td>${escapeHtml(x.due_date)}</td>
-          <td>${escapeHtml(x.payment_status)}</td>
-          <td>${escapeHtml(x.msg_status)}${x.error_msg ? " (" + escapeHtml(x.error_msg) + ")" : ""}</td>
-          <td>
-            <button onclick="toggleDone(${Number(x.id)}, this)">${x.payment_status === "done" ? "Mark Pending" : "Mark Done"}</button>
-            <button onclick="testSend(${Number(x.id)}, this)">Test Send</button>
-          </td>
-        </tr>
-      `).join("");
+      document.getElementById("rows").innerHTML = rows.map(x => {
+        const id = Number(x.id);
+        const isDone = x.payment_status === "done";
+        const autoOn = Boolean(x.auto_send);
+        return `
+          <tr>
+            <td>${escapeHtml(x.contact_name)}</td>
+            <td>${escapeHtml(x.number)}</td>
+            <td>${escapeHtml(x.due_date)}</td>
+            <td>${escapeHtml(x.payment_status)}</td>
+            <td>${autoOn ? "ON" : "OFF"}</td>
+            <td>${escapeHtml(x.msg_status)}${x.error_msg ? " (" + escapeHtml(x.error_msg) + ")" : ""}</td>
+            <td>
+              <button onclick="toggleDone(${id}, this)">${isDone ? "Mark Pending" : "Mark Done"}</button>
+              <button onclick="toggleAuto(${id}, this)">${autoOn ? "Turn OFF" : "Turn ON"}</button>
+              <button onclick="sendNow(${id}, this)" ${isDone ? "disabled" : ""}>Send Now</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     async function toggleDone(id, btn) {
@@ -95,12 +110,24 @@
       }
     }
 
-    async function testSend(id, btn) {
+    async function toggleAuto(id, btn) {
       btn.disabled = true;
       try {
-        const r = await fetch(`/api/reminders/${id}/test`, { method: "POST" });
+        const r = await fetch(`/api/reminders/${id}/toggle`, { method: "POST" });
         const d = await r.json().catch(() => ({}));
-        alert(d.ok ? "Test message sent" : (d.error || "Test send failed"));
+        if (!r.ok) return alert(d.error || "Failed to toggle auto-send");
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sendNow(id, btn) {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}/send`, { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        alert(d.ok ? "Message sent" : (d.error || "Send failed"));
         await loadRows();
       } finally {
         btn.disabled = false;
