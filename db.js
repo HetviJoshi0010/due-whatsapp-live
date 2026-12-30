@@ -14,10 +14,16 @@ async function initDb() {
       due_date TEXT NOT NULL,
       payment_status TEXT NOT NULL DEFAULT 'pending',
       msg_status TEXT NOT NULL DEFAULT 'pending',
+      auto_send BOOLEAN NOT NULL DEFAULT TRUE,
       error_msg TEXT,
       sent_at TIMESTAMPTZ,
       UNIQUE(number, due_date)
     );
+  `);
+
+  await pool.query(`
+    ALTER TABLE reminders
+    ADD COLUMN IF NOT EXISTS auto_send BOOLEAN NOT NULL DEFAULT TRUE;
   `);
 }
 

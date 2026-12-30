@@ -98,6 +98,18 @@ async function sendWhatsAppTemplate({ number, contactName, dueDate }) {
   if (!res.ok) throw new Error(`WA ${res.status}: ${await res.text()}`);
 }
 
+async function deliverReminderRow(row) {
+  await sendWhatsAppTemplate({
+    number: row.number,
+    contactName: row.contact_name,
+    dueDate: row.due_date
+  });
+  await pool.query(
+    "UPDATE reminders SET msg_status = 'sent', error_msg = NULL, sent_at = NOW() WHERE id = $1",
+    [row.id]
+  );
+}
+
 app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res) => {
   const client = await pool.connect();
   try {
@@ -122,8 +134,8 @@ app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res
 
       await client.query(
         `
-        INSERT INTO reminders (contact_name, number, due_date, payment_status, msg_status)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO reminders (contact_name, number, due_date, payment_status, msg_status, auto_send)
+        VALUES ($1, $2, $3, $4, $5, TRUE)
         ON CONFLICT (number, due_date) DO UPDATE SET
           contact_name = EXCLUDED.contact_name,
           payment_status = EXCLUDED.payment_status,
@@ -169,18 +181,24 @@ app.post("/api/reminders/:id/done", requireAuth, async (req, res) => {
   res.json({ ok: true, payment_status: nextDone, msg_status: nextMsg });
 });
 
-app.post("/api/reminders/:id/test", requireAuth, async (req, res) => {
+app.post("/api/reminders/:id/toggle", requireAuth, async (req, res) => {
+  const { rows } = await pool.query("SELECT * FROM reminders WHERE id = $1", [req.params.id]);
+  const row = rows[0];
+  if (!row) return res.status(404).json({ error: "Not found" });
+
+  const nextAutoSend = !row.auto_send;
+  await pool.query("UPDATE reminders SET auto_send = $1 WHERE id = $2", [nextAutoSend, row.id]);
+  res.json({ ok: true, auto_send: nextAutoSend });
+});
+
+async function handleManualSend(req, res) {
   const { rows } = await pool.query("SELECT * FROM reminders WHERE id = $1", [req.params.id]);
   const row = rows[0];
   if (!row) return res.status(404).json({ error: "Not found" });
   if (row.payment_status === "done") return res.status(400).json({ error: "Payment done — message stopped" });
 
   try {
-    await sendWhatsAppTemplate({ number: row.number, contactName: row.contact_name, dueDate: row.due_date });
-    await pool.query(
-      "UPDATE reminders SET msg_status = 'sent', error_msg = NULL, sent_at = NOW() WHERE id = $1",
-      [row.id]
-    );
+    await deliverReminderRow(row);
     res.json({ ok: true });
   } catch (err) {
     await pool.query("UPDATE reminders SET msg_status = 'failed', error_msg = $1 WHERE id = $2", [
@@ -189,20 +207,37 @@ app.post("/api/reminders/:id/test", requireAuth, async (req, res) => {
     ]);
     res.status(500).json({ error: err.message });
   }
-});
+}
+
+app.post("/api/reminders/:id/send", requireAuth, handleManualSend);
+app.post("/api/reminders/:id/test", requireAuth, handleManualSend);
 
 function todayIST() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
+function isSundayIST() {
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short"
+  }).format(new Date());
+  return weekday === "Sun";
+}
+
 cron.schedule(
   "0 9 * * *",
   async () => {
+    if (isSundayIST()) {
+      console.log("[CRON] Skipping auto-send on Sunday (IST)");
+      return;
+    }
+
     const today = todayIST();
     const { rows } = await pool.query(
       `
       SELECT * FROM reminders
       WHERE payment_status != 'done'
+        AND auto_send = TRUE
         AND msg_status = 'pending'
         AND due_date <= $1
       ORDER BY id ASC
@@ -212,11 +247,7 @@ cron.schedule(
 
     for (const row of rows) {
       try {
-        await sendWhatsAppTemplate({ number: row.number, contactName: row.contact_name, dueDate: row.due_date });
-        await pool.query(
-          "UPDATE reminders SET msg_status = 'sent', error_msg = NULL, sent_at = NOW() WHERE id = $1",
-          [row.id]
-        );
+        await deliverReminderRow(row);
       } catch (err) {
         await pool.query("UPDATE reminders SET msg_status = 'failed', error_msg = $1 WHERE id = $2", [
           err.message.slice(0, 300),
