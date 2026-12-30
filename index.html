@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Due Date WhatsApp Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
+    button { padding: 6px 10px; cursor: pointer; margin-right: 4px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div id="loginBox">
+    <h3>Login</h3>
+    <input id="pw" type="password" placeholder="Password" />
+    <button id="loginBtn" onclick="login()">Login</button>
+  </div>
+
+  <div id="appBox" style="display:none;">
+    <h3>Upload Excel (Contact Name, Number, Due Date, Payment Status)</h3>
+    <form id="upForm">
+      <input type="file" name="excelFile" accept=".xlsx,.xls,.csv" required />
+      <button id="uploadBtn" type="submit">Upload</button>
+    </form>
+    <p id="msg"></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Number</th>
+          <th>Due Date</th>
+          <th>Payment</th>
+          <th>Auto</th>
+          <th>Message</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <script>
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function login() {
+      const btn = document.getElementById("loginBtn");
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: document.getElementById("pw").value })
+        });
+        if (!r.ok) return alert("Invalid password");
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("appBox").style.display = "block";
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadRows() {
+      const r = await fetch("/api/reminders");
+      if (r.status === 401) {
+        document.getElementById("appBox").style.display = "none";
+        document.getElementById("loginBox").style.display = "block";
+        return;
+      }
+      const { rows } = await r.json();
+      document.getElementById("rows").innerHTML = rows.map(x => {
+        const id = Number(x.id);
+        const isDone = x.payment_status === "done";
+        const autoOn = Boolean(x.auto_send);
+        return `
+          <tr>
+            <td>${escapeHtml(x.contact_name)}</td>
+            <td>${escapeHtml(x.number)}</td>
+            <td>${escapeHtml(x.due_date)}</td>
+            <td>${escapeHtml(x.payment_status)}</td>
+            <td>${autoOn ? "ON" : "OFF"}</td>
+            <td>${escapeHtml(x.msg_status)}${x.error_msg ? " (" + escapeHtml(x.error_msg) + ")" : ""}</td>
+            <td>
+              <button onclick="toggleDone(${id}, this)">${isDone ? "Mark Pending" : "Mark Done"}</button>
+              <button onclick="toggleAuto(${id}, this)">${autoOn ? "Turn OFF" : "Turn ON"}</button>
+              <button onclick="sendNow(${id}, this)" ${isDone ? "disabled" : ""}>Send Now</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function toggleDone(id, btn) {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}/done`, { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return alert(d.error || "Failed to update status");
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function toggleAuto(id, btn) {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}/toggle`, { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return alert(d.error || "Failed to toggle auto-send");
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sendNow(id, btn) {
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}/send`, { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        alert(d.ok ? "Message sent" : (d.error || "Send failed"));
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("upForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("uploadBtn");
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/upload", { method: "POST", body: new FormData(e.target) });
+        const d = await r.json().catch(() => ({}));
+        document.getElementById("msg").textContent = d.ok ? `Imported ${d.count} rows` : (d.error || "Upload failed");
+        if (d.ok) e.target.reset();
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
