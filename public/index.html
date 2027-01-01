@@ -28,7 +28,6 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: linear-gradient(135deg, #f0fdf4 0%, #f1f5f9 50%, #eff6ff 100%);
@@ -37,321 +36,78 @@
       padding: 24px 16px;
     }
 
-    /* LOGIN SCREEN */
-    #loginBox {
-      min-height: calc(100vh - 48px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    #loginBox { min-height: calc(100vh - 48px); display: flex; align-items: center; justify-content: center; }
     .login-card {
-      background: var(--card);
-      width: 100%;
-      max-width: 400px;
-      padding: 36px 32px;
-      border-radius: 20px;
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
-      text-align: center;
+      background: var(--card); width: 100%; max-width: 400px; padding: 36px 32px;
+      border-radius: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); text-align: center;
     }
-
     .brand-icon {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 16px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #22c55e, #15803d);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      box-shadow: 0 8px 20px -6px rgba(22, 163, 74, 0.5);
+      width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px;
+      background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
     }
+    .login-card h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    .input-group { text-align: left; margin-bottom: 16px; }
+    .input-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+    .input-group input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; }
+    .input-group input:focus { border-color: var(--primary); }
+    .btn-primary { width: 100%; padding: 12px 16px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: var(--primary-hover); }
 
-    .login-card h2 {
-      font-size: 22px;
-      font-weight: 700;
-      margin-bottom: 6px;
+    #appBox { display: none; max-width: 1260px; margin: 0 auto; }
+    .topbar, .upload-card, .table-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow); margin-bottom: 20px;
     }
-
-    .login-card p {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 24px;
-    }
-
-    .input-group {
-      text-align: left;
-      margin-bottom: 16px;
-    }
-
-    .input-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .input-group input {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-size: 14px;
-      outline: none;
-      transition: all 0.2s;
-    }
-
-    .input-group input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 12px 16px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-
-    /* DASHBOARD */
-    #appBox {
-      display: none;
-      max-width: 1120px;
-      margin: 0 auto;
-    }
-
-    .topbar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px 24px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .topbar-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: var(--primary-soft);
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-    }
-
+    .topbar { padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+    .topbar-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 20px; }
     .topbar h1 { font-size: 18px; font-weight: 700; }
     .topbar span { font-size: 12px; color: var(--muted); }
 
-    /* UPLOAD CARD */
-    .upload-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow);
-    }
+    .upload-card { padding: 20px 24px; }
+    .upload-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .upload-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .upload-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; }
+    .upload-zone input[type="file"] { flex: 1; min-width: 220px; font-size: 13px; }
+    .upload-zone button { padding: 10px 22px; border: none; border-radius: 10px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #msg { margin-top: 10px; font-size: 13px; font-weight: 500; }
 
-    .upload-card h3 {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .upload-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 14px;
-    }
-
-    .upload-zone {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      padding: 16px;
-      border: 2px dashed #cbd5e1;
-      border-radius: 12px;
-      background: #f8fafc;
-      transition: border-color 0.2s;
-    }
-
-    .upload-zone:hover { border-color: var(--primary); }
-
-    .upload-zone input[type="file"] {
-      flex: 1;
-      min-width: 220px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .upload-zone button {
-      padding: 10px 22px;
-      border: none;
-      border-radius: 10px;
-      background: var(--blue);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .upload-zone button:hover { background: var(--blue-hover); }
-    .upload-zone button:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    #msg {
-      margin-top: 10px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--primary);
-    }
-
-    /* TABLE CARD */
-    .table-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 780px;
-    }
-
-    thead th {
-      background: #f8fafc;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      padding: 14px 16px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-
-    tbody td {
-      padding: 14px 16px;
-      font-size: 13px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-
-    tbody tr:last-child td { border-bottom: none; }
+    .table-card { overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    thead th { background: #f8fafc; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    tbody td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tbody tr:hover { background: #f8fafc; }
+    .name-cell { font-weight: 600; }
+    .sub-text { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .mono { font-variant-numeric: tabular-nums; }
 
-    .name-cell { font-weight: 600; color: var(--text); }
-    .mono { font-variant-numeric: tabular-nums; color: #334155; }
-
-    /* BADGES */
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: capitalize;
-    }
-
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: capitalize; }
     .badge-green { background: var(--primary-soft); color: #166534; }
     .badge-amber { background: var(--warning-soft); color: #92400e; }
     .badge-red { background: var(--danger-soft); color: #991b1b; }
     .badge-blue { background: var(--blue-soft); color: #1e40af; }
     .badge-gray { background: #e2e8f0; color: #475569; }
+    .err-text { display: block; font-size: 11px; color: var(--danger); margin-top: 3px; max-width: 220px; word-break: break-word; }
 
-    .err-text {
-      display: block;
-      font-size: 11px;
-      color: var(--danger);
-      margin-top: 3px;
-      max-width: 220px;
-      word-break: break-word;
-    }
-
-    /* ACTION BUTTONS */
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .btn-sm {
-      padding: 6px 11px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn-sm { padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid transparent; cursor: pointer; }
     .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
-
     .btn-done { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
-    .btn-done:hover:not(:disabled) { background: #e2e8f0; }
-
     .btn-auto-on { background: var(--danger-soft); color: #991b1b; }
-    .btn-auto-on:hover:not(:disabled) { background: #fecaca; }
-
     .btn-auto-off { background: var(--primary-soft); color: #166534; }
-    .btn-auto-off:hover:not(:disabled) { background: #bbf7d0; }
-
     .btn-send { background: var(--blue); color: #fff; }
-    .btn-send:hover:not(:disabled) { background: var(--blue-hover); }
-
-    .empty-state {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); }
   </style>
 </head>
 <body>
-
-  <!-- LOGIN VIEW -->
   <div id="loginBox">
     <div class="login-card">
       <div class="brand-icon">&#128172;</div>
       <h2>Due Date Panel</h2>
-      <p>Sign in to manage WhatsApp payment reminders</p>
-      <form id="loginForm" onsubmit="event.preventDefault(); login();">
+      <p>Tantej Diamond Account — WhatsApp Reminders</p>
+      <form onsubmit="event.preventDefault(); login();">
         <div class="input-group">
           <label for="pw">Admin Password</label>
           <input id="pw" type="password" placeholder="Enter your password" required />
@@ -361,21 +117,18 @@
     </div>
   </div>
 
-  <!-- MAIN DASHBOARD VIEW -->
   <div id="appBox">
     <div class="topbar">
-      <div class="topbar-left">
-        <div class="topbar-icon">&#128172;</div>
-        <div>
-          <h1>Due Date WhatsApp Panel</h1>
-          <span>Auto-reminders run Mon–Sat at 9:00 AM IST</span>
-        </div>
+      <div class="topbar-icon">&#128172;</div>
+      <div>
+        <h1>Due Date WhatsApp Panel</h1>
+        <span>Sends to Broker + Sale Person (or direct Sale Person if no Broker) • Mon–Sat 9:00 AM IST</span>
       </div>
     </div>
 
     <div class="upload-card">
-      <h3>Upload Excel / CSV</h3>
-      <p class="upload-sub">Required columns: <strong>Contact Name</strong>, <strong>Number</strong>, <strong>Due Date</strong>, <strong>Payment Status</strong></p>
+      <h3>Upload Outstanding Excel (.xls / .xlsx / .csv)</h3>
+      <p class="upload-sub">Reads: <strong>Party</strong>, <strong>Broker / Broker No</strong>, <strong>Sale Person / Sale Person No</strong>, <strong>Balance(Rs)</strong>, <strong>Due Dt</strong>, <strong>Stock Id</strong></p>
       <form id="upForm" class="upload-zone">
         <input type="file" name="excelFile" accept=".xlsx,.xls,.csv" required />
         <button id="uploadBtn" type="submit">Upload Sheet</button>
@@ -388,10 +141,11 @@
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Number</th>
+              <th>Party / Stock</th>
+              <th>Broker</th>
+              <th>Sale Person</th>
+              <th>Balance</th>
               <th>Due Date</th>
-              <th>Payment</th>
               <th>Auto</th>
               <th>Message</th>
               <th>Actions</th>
@@ -405,18 +159,11 @@
 
   <script>
     function escapeHtml(val) {
-      return String(val ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+      return String(val ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function paymentBadge(status) {
-      return status === "done"
-        ? '<span class="badge badge-green">done</span>'
-        : '<span class="badge badge-amber">pending</span>';
+    function formatINR(num) {
+      return "Rs. " + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
     }
 
     function msgBadge(status) {
@@ -429,7 +176,6 @@
     async function login() {
       const btn = document.getElementById("loginBtn");
       btn.disabled = true;
-      btn.textContent = "Signing in...";
       try {
         const r = await fetch("/api/login", {
           method: "POST",
@@ -442,7 +188,6 @@
         await loadRows();
       } finally {
         btn.disabled = false;
-        btn.textContent = "Sign In";
       }
     }
 
@@ -455,9 +200,8 @@
       }
       const { rows } = await r.json();
       const tbody = document.getElementById("rows");
-
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No reminders yet. Upload an Excel or CSV file above.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No reminders yet. Upload an Excel file above.</td></tr>';
         return;
       }
 
@@ -467,10 +211,20 @@
         const autoOn = Boolean(x.auto_send);
         return `
           <tr>
-            <td class="name-cell">${escapeHtml(x.contact_name)}</td>
-            <td class="mono">${escapeHtml(x.number)}</td>
+            <td>
+              <span class="name-cell">${escapeHtml(x.party_name || x.contact_name)}</span>
+              <span class="sub-text">${escapeHtml(x.stock_id || "-")}</span>
+            </td>
+            <td>
+              ${x.broker_name ? escapeHtml(x.broker_name) : '<span class="sub-text">No Broker</span>'}
+              ${x.broker_no ? '<span class="sub-text mono">' + escapeHtml(x.broker_no) + '</span>' : ""}
+            </td>
+            <td>
+              ${x.sale_person ? escapeHtml(x.sale_person) : "-"}
+              ${x.sale_person_no ? '<span class="sub-text mono">' + escapeHtml(x.sale_person_no) + '</span>' : '<span class="sub-text">No Number</span>'}
+            </td>
+            <td class="mono"><strong>${formatINR(x.balance_rs)}</strong></td>
             <td class="mono">${escapeHtml(x.due_date)}</td>
-            <td>${paymentBadge(x.payment_status)}</td>
             <td>${autoOn ? '<span class="badge badge-green">ON</span>' : '<span class="badge badge-gray">OFF</span>'}</td>
             <td>
               ${msgBadge(x.msg_status)}
@@ -492,24 +246,16 @@
       btn.disabled = true;
       try {
         const r = await fetch(`/api/reminders/${id}/done`, { method: "POST" });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) return alert(d.error || "Failed to update status");
-        await loadRows();
-      } finally {
-        btn.disabled = false;
-      }
+        if (r.ok) await loadRows();
+      } finally { btn.disabled = false; }
     }
 
     async function toggleAuto(id, btn) {
       btn.disabled = true;
       try {
         const r = await fetch(`/api/reminders/${id}/toggle`, { method: "POST" });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) return alert(d.error || "Failed to toggle auto-send");
-        await loadRows();
-      } finally {
-        btn.disabled = false;
-      }
+        if (r.ok) await loadRows();
+      } finally { btn.disabled = false; }
     }
 
     async function sendNow(id, btn) {
@@ -519,9 +265,7 @@
         const d = await r.json().catch(() => ({}));
         alert(d.ok ? "Message sent" : (d.error || "Send failed"));
         await loadRows();
-      } finally {
-        btn.disabled = false;
-      }
+      } finally { btn.disabled = false; }
     }
 
     document.getElementById("upForm").addEventListener("submit", async (e) => {
@@ -529,7 +273,6 @@
       const btn = document.getElementById("uploadBtn");
       const msgEl = document.getElementById("msg");
       btn.disabled = true;
-      btn.textContent = "Uploading...";
       try {
         const r = await fetch("/api/upload", { method: "POST", body: new FormData(e.target) });
         const d = await r.json().catch(() => ({}));
@@ -542,10 +285,7 @@
           msgEl.textContent = d.error || "Upload failed";
         }
         await loadRows();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Upload Sheet";
-      }
+      } finally { btn.disabled = false; }
     });
   </script>
 </body>
