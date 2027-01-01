@@ -6,103 +6,254 @@
   <title>Due Date WhatsApp Panel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
+      --bg-grad: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
+                radial-gradient(circle at 90% 14%, rgba(59, 130, 246, 0.14), transparent 38%),
+                #f4f7fb;
+      --card: rgba(255, 255, 255, 0.92);
+      --card-solid: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --primary: #16a34a;
-      --primary-hover: #15803d;
-      --primary-soft: #dcfce7;
-      --danger: #dc2626;
-      --danger-soft: #fee2e2;
-      --warning: #d97706;
-      --warning-soft: #fef3c7;
+      --surface: #f8fafc;
+      --row-hover: #f1f5f9;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --primary-soft: rgba(16, 185, 129, 0.14);
+      --primary-text: #047857;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-text: #b91c1c;
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --warning-text: #b45309;
       --blue: #2563eb;
       --blue-hover: #1d4ed8;
-      --blue-soft: #dbeafe;
-      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+      --blue-soft: rgba(37, 99, 235, 0.14);
+      --blue-text: #1d4ed8;
+      --shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.18);
+    }
+
+    body.dark {
+      --bg-grad: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 34%),
+                radial-gradient(circle at 90% 14%, rgba(59, 130, 246, 0.16), transparent 36%),
+                #090d16;
+      --card: rgba(17, 24, 39, 0.92);
+      --card-solid: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --surface: #0f172a;
+      --row-hover: #172033;
+      --primary-soft: rgba(16, 185, 129, 0.2);
+      --primary-text: #34d399;
+      --danger-soft: rgba(239, 68, 68, 0.22);
+      --danger-text: #f87171;
+      --warning-soft: rgba(245, 158, 11, 0.2);
+      --warning-text: #fbbf24;
+      --blue-soft: rgba(59, 130, 246, 0.22);
+      --blue-text: #60a5fa;
+      --shadow: 0 20px 45px -18px rgba(0, 0, 0, 0.65);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: linear-gradient(135deg, #f0fdf4 0%, #f1f5f9 50%, #eff6ff 100%);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-grad);
       color: var(--text);
       min-height: 100vh;
       padding: 24px 16px;
+      transition: background 0.25s ease, color 0.25s ease;
     }
 
-    #loginBox { min-height: calc(100vh - 48px); display: flex; align-items: center; justify-content: center; }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .theme-btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+
+    #loginBox {
+      min-height: calc(100vh - 48px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .login-theme-corner { position: fixed; top: 20px; right: 20px; }
     .login-card {
-      background: var(--card); width: 100%; max-width: 400px; padding: 36px 32px;
-      border-radius: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); text-align: center;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      width: 100%;
+      max-width: 420px;
+      padding: 38px 34px;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      text-align: center;
     }
     .brand-icon {
-      width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px;
-      background: linear-gradient(135deg, #22c55e, #15803d); color: #fff;
-      display: flex; align-items: center; justify-content: center; font-size: 26px;
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 12px 26px -8px rgba(16, 185, 129, 0.55);
     }
-    .login-card h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
-    .input-group { text-align: left; margin-bottom: 16px; }
-    .input-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
-    .input-group input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; }
-    .input-group input:focus { border-color: var(--primary); }
-    .btn-primary { width: 100%; padding: 12px 16px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .login-card h2 { font-size: 24px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.02em; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 26px; }
+    .input-group { text-align: left; margin-bottom: 18px; }
+    .input-group label {
+      display: block; font-size: 11px; font-weight: 700; color: var(--muted);
+      margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .input-group input {
+      width: 100%; padding: 13px 15px; border: 1.5px solid var(--border);
+      border-radius: 12px; font-size: 14px; background: var(--surface); color: var(--text); outline: none;
+    }
+    .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+    .btn-primary {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.05); }
 
-    #appBox { display: none; max-width: 1260px; margin: 0 auto; }
-    .topbar, .upload-card, .table-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      box-shadow: var(--shadow); margin-bottom: 20px;
+    #appBox { display: none; max-width: 1320px; margin: 0 auto; }
+    .glass-card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
     }
-    .topbar { padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
-    .topbar-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 20px; }
-    .topbar h1 { font-size: 18px; font-weight: 700; }
+
+    .topbar {
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .topbar-icon {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: var(--primary-soft); color: var(--primary-text);
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
     .topbar span { font-size: 12px; color: var(--muted); }
+    .topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .bulk-bar {
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .stats-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .stat-pill {
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .stat-pill strong { color: var(--text); margin-left: 4px; }
+
+    .bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .btn-bulk {
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn-bulk:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-bulk:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-bulk-off { background: var(--danger-soft); color: var(--danger-text); border-color: rgba(239,68,68,0.28); }
+    .btn-bulk-on { background: var(--primary-soft); color: var(--primary-text); border-color: rgba(16,185,129,0.28); }
+    .btn-bulk-send {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.7);
+    }
 
     .upload-card { padding: 20px 24px; }
-    .upload-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .upload-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
     .upload-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
-    .upload-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; }
-    .upload-zone input[type="file"] { flex: 1; min-width: 220px; font-size: 13px; }
-    .upload-zone button { padding: 10px 22px; border: none; border-radius: 10px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-    #msg { margin-top: 10px; font-size: 13px; font-weight: 500; }
+    .upload-zone {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      padding: 16px; border: 2px dashed var(--border); border-radius: 14px; background: var(--surface);
+    }
+    .upload-zone input[type="file"] { flex: 1; min-width: 220px; font-size: 13px; color: var(--muted); }
+    .upload-zone button {
+      padding: 10px 22px; border: none; border-radius: 11px;
+      background: var(--blue); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    #msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
 
     .table-card { overflow: hidden; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 980px; }
-    thead th { background: #f8fafc; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
-    tbody td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tbody tr:hover { background: #f8fafc; }
-    .name-cell { font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+    thead th {
+      background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em; padding: 13px 15px;
+      text-align: left; border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 13px 15px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    tbody tr:hover { background: var(--row-hover); }
+    .name-cell { font-weight: 700; }
     .sub-text { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
     .mono { font-variant-numeric: tabular-nums; }
 
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: capitalize; }
-    .badge-green { background: var(--primary-soft); color: #166534; }
-    .badge-amber { background: var(--warning-soft); color: #92400e; }
-    .badge-red { background: var(--danger-soft); color: #991b1b; }
-    .badge-blue { background: var(--blue-soft); color: #1e40af; }
-    .badge-gray { background: #e2e8f0; color: #475569; }
-    .err-text { display: block; font-size: 11px; color: var(--danger); margin-top: 3px; max-width: 220px; word-break: break-word; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+    .badge-green { background: var(--primary-soft); color: var(--primary-text); }
+    .badge-amber { background: var(--warning-soft); color: var(--warning-text); }
+    .badge-red { background: var(--danger-soft); color: var(--danger-text); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue-text); }
+    .badge-gray { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+    .err-text { display: block; font-size: 11px; color: var(--danger-text); margin-top: 3px; max-width: 220px; word-break: break-word; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }
-    .btn-sm { padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid transparent; cursor: pointer; }
+    .btn-sm { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; border: 1px solid transparent; cursor: pointer; }
     .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-done { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
-    .btn-auto-on { background: var(--danger-soft); color: #991b1b; }
-    .btn-auto-off { background: var(--primary-soft); color: #166534; }
+    .btn-done { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-auto-on { background: var(--danger-soft); color: var(--danger-text); }
+    .btn-auto-off { background: var(--primary-soft); color: var(--primary-text); }
     .btn-send { background: var(--blue); color: #fff; }
-    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); }
+    .empty-state { text-align: center; padding: 40px 16px; color: var(--muted); }
   </style>
 </head>
 <body>
   <div id="loginBox">
+    <button class="theme-btn login-theme-corner" onclick="toggleTheme()" id="loginThemeBtn">🌙 Dark Mode</button>
     <div class="login-card">
       <div class="brand-icon">&#128172;</div>
       <h2>Due Date Panel</h2>
@@ -118,15 +269,34 @@
   </div>
 
   <div id="appBox">
-    <div class="topbar">
-      <div class="topbar-icon">&#128172;</div>
-      <div>
-        <h1>Due Date WhatsApp Panel</h1>
-        <span>Sends to Broker + Sale Person (or direct Sale Person if no Broker) • Mon–Sat 9:00 AM IST</span>
+    <div class="glass-card topbar">
+      <div class="topbar-left">
+        <div class="topbar-icon">&#128172;</div>
+        <div>
+          <h1>Due Date WhatsApp Panel</h1>
+          <span>Broker + Sale Person (or direct Sale Person) • Auto-skip Sunday • Mon–Sat 9:00 AM IST</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-btn" onclick="toggleTheme()" id="appThemeBtn">🌙 Dark Mode</button>
       </div>
     </div>
 
-    <div class="upload-card">
+    <div class="glass-card bulk-bar">
+      <div class="stats-row">
+        <div class="stat-pill">Total <strong id="statTotal">0</strong></div>
+        <div class="stat-pill">Auto ON <strong id="statAutoOn">0</strong></div>
+        <div class="stat-pill">Pending / Failed <strong id="statReady">0</strong></div>
+        <div class="stat-pill">Sent <strong id="statSent">0</strong></div>
+      </div>
+      <div class="bulk-actions">
+        <button class="btn-bulk btn-bulk-off" id="bulkOffBtn" onclick="bulkToggle(false)">All Auto OFF</button>
+        <button class="btn-bulk btn-bulk-on" id="bulkOnBtn" onclick="bulkToggle(true)">All Auto ON</button>
+        <button class="btn-bulk btn-bulk-send" id="sendAllBtn" onclick="sendAllNow()">Send All Now</button>
+      </div>
+    </div>
+
+    <div class="glass-card upload-card">
       <h3>Upload Outstanding Excel (.xls / .xlsx / .csv)</h3>
       <p class="upload-sub">Reads: <strong>Party</strong>, <strong>Broker / Broker No</strong>, <strong>Sale Person / Sale Person No</strong>, <strong>Balance(Rs)</strong>, <strong>Due Dt</strong>, <strong>Stock Id</strong></p>
       <form id="upForm" class="upload-zone">
@@ -136,7 +306,7 @@
       <p id="msg"></p>
     </div>
 
-    <div class="table-card">
+    <div class="glass-card table-card">
       <div class="table-wrap">
         <table>
           <thead>
@@ -158,6 +328,24 @@
   </div>
 
   <script>
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.body.classList.toggle("dark", isDark);
+      const label = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+      const b1 = document.getElementById("loginThemeBtn");
+      const b2 = document.getElementById("appThemeBtn");
+      if (b1) b1.textContent = label;
+      if (b2) b2.textContent = label;
+      localStorage.setItem("due_theme", theme);
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains("dark") ? "light" : "dark";
+      applyTheme(next);
+    }
+
+    applyTheme(localStorage.getItem("due_theme") || "light");
+
     function escapeHtml(val) {
       return String(val ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
@@ -171,6 +359,17 @@
       if (status === "failed") return '<span class="badge badge-red">failed</span>';
       if (status === "stopped") return '<span class="badge badge-gray">stopped</span>';
       return '<span class="badge badge-blue">pending</span>';
+    }
+
+    function updateStats(rows) {
+      const total = rows.length;
+      const autoOn = rows.filter(r => Boolean(r.auto_send)).length;
+      const ready = rows.filter(r => r.payment_status !== "done" && r.auto_send && ["pending", "failed"].includes(r.msg_status)).length;
+      const sent = rows.filter(r => r.msg_status === "sent").length;
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statAutoOn").textContent = autoOn;
+      document.getElementById("statReady").textContent = ready;
+      document.getElementById("statSent").textContent = sent;
     }
 
     async function login() {
@@ -199,6 +398,7 @@
         return;
       }
       const { rows } = await r.json();
+      updateStats(rows);
       const tbody = document.getElementById("rows");
       if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No reminders yet. Upload an Excel file above.</td></tr>';
@@ -258,6 +458,26 @@
       } finally { btn.disabled = false; }
     }
 
+    async function bulkToggle(autoSend) {
+      const offBtn = document.getElementById("bulkOffBtn");
+      const onBtn = document.getElementById("bulkOnBtn");
+      offBtn.disabled = true;
+      onBtn.disabled = true;
+      try {
+        const r = await fetch("/api/reminders/bulk-toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ auto_send: autoSend })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return alert(d.error || "Bulk toggle failed");
+        await loadRows();
+      } finally {
+        offBtn.disabled = false;
+        onBtn.disabled = false;
+      }
+    }
+
     async function sendNow(id, btn) {
       btn.disabled = true;
       try {
@@ -266,6 +486,24 @@
         alert(d.ok ? "Message sent" : (d.error || "Send failed"));
         await loadRows();
       } finally { btn.disabled = false; }
+    }
+
+    async function sendAllNow() {
+      if (!confirm("Send messages to all eligible rows (Auto ON, pending/failed, not done)?")) return;
+      const btn = document.getElementById("sendAllBtn");
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      try {
+        const r = await fetch("/api/reminders/send-all", { method: "POST" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return alert(d.error || "Bulk send failed");
+        alert(`Done: ${d.sent} sent, ${d.failed} failed (out of ${d.total})`);
+        await loadRows();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
     }
 
     document.getElementById("upForm").addEventListener("submit", async (e) => {
@@ -277,11 +515,11 @@
         const r = await fetch("/api/upload", { method: "POST", body: new FormData(e.target) });
         const d = await r.json().catch(() => ({}));
         if (d.ok) {
-          msgEl.style.color = "#16a34a";
+          msgEl.style.color = "var(--primary-text)";
           msgEl.textContent = `Imported ${d.count} rows successfully.`;
           e.target.reset();
         } else {
-          msgEl.style.color = "#dc2626";
+          msgEl.style.color = "var(--danger-text)";
           msgEl.textContent = d.error || "Upload failed";
         }
         await loadRows();
