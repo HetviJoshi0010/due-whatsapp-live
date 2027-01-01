@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -159,9 +159,19 @@
     #msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
     .filter-bar { padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
     .filter-left { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-    .date-combo { display: flex; gap: 6px; align-items: center; }
-    .date-combo input[type="text"] { width: 128px; }
-    .date-combo input[type="date"] { width: 38px; padding: 9px 4px; }
+    .date-combo { display: flex; gap: 8px; align-items: center; }
+    .date-combo input[type="date"] {
+      width: 155px;
+      min-width: 155px;
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .date-combo input[type="date"]:focus { border-color: var(--primary); }
     .tab-group { display: flex; gap: 8px; }
     .table-card { overflow: hidden; }
     .table-wrap { overflow-x: auto; }
@@ -274,21 +284,15 @@
     <div class="glass-card filter-bar">
       <div class="filter-left">
         <div class="input-group" style="margin:0;">
-          <label for="fromDate">From</label>
+          <label for="fromPicker">From</label>
           <div class="date-combo">
-            <input id="fromDate" type="text" placeholder="Date" autocomplete="off"
-                   onfocus="openPicker('fromDate','fromPicker')"
-                   oninput="syncTextToPicker('fromDate','fromPicker')" />
-            <input id="fromPicker" type="date" onchange="syncPickerToText('fromPicker','fromDate')" />
+            <input id="fromPicker" type="date" onchange="getActiveData()" />
           </div>
         </div>
         <div class="input-group" style="margin:0;">
-          <label for="toDate">To</label>
+          <label for="toPicker">To</label>
           <div class="date-combo">
-            <input id="toDate" type="text" placeholder="Date" autocomplete="off"
-                   onfocus="openPicker('toDate','toPicker')"
-                   oninput="syncTextToPicker('toDate','toPicker')" />
-            <input id="toPicker" type="date" onchange="syncPickerToText('toPicker','toDate')" />
+            <input id="toPicker" type="date" onchange="getActiveData()" />
           </div>
         </div>
         <button class="btn-bulk btn-bulk-send" id="getDataBtn" onclick="getActiveData()"></button>
@@ -408,44 +412,25 @@
       return '<span class="badge badge-blue">pending</span>';
     }
 
-    function toISO(val) {
-      const s = String(val || "").trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-      return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
-    }
-
-    function toDisplay(iso) {
-      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
-    }
-
-    function syncPickerToText(pickerId, textId) {
-      const iso = document.getElementById(pickerId).value;
-      document.getElementById(textId).value = iso ? toDisplay(iso) : "";
-    }
-
-    function syncTextToPicker(textId, pickerId) {
-      const iso = toISO(document.getElementById(textId).value);
-      if (iso) document.getElementById(pickerId).value = iso;
-    }
-
-    function openPicker(textId, pickerId) {
-      const picker = document.getElementById(pickerId);
-      syncTextToPicker(textId, pickerId);
-      if (typeof picker.showPicker === "function") {
-        try { picker.showPicker(); } catch (_) {}
-      }
-    }
-
     function getDateQuery() {
-      const from = toISO(document.getElementById("fromDate").value) || document.getElementById("fromPicker").value;
-      const to = toISO(document.getElementById("toDate").value) || document.getElementById("toPicker").value;
+      const from = document.getElementById("fromPicker").value;
+      const to = document.getElementById("toPicker").value;
       const qs = new URLSearchParams();
       if (from) qs.set("from", from);
       if (to) qs.set("to", to);
       const s = qs.toString();
       return s ? `?${s}` : "";
+    }
+
+    function syncDatesFromRows(rows) {
+      const fromEl = document.getElementById("fromPicker");
+      const toEl = document.getElementById("toPicker");
+      if (fromEl.value || toEl.value || !rows.length) return;
+      const dates = rows.map(r => r.due_date).filter(Boolean).sort();
+      if (dates.length) {
+        fromEl.value = dates[0];
+        toEl.value = dates[dates.length - 1];
+      }
     }
 
     function switchTab(tab) {
@@ -458,8 +443,6 @@
     }
 
     function loadAllData() {
-      document.getElementById("fromDate").value = "";
-      document.getElementById("toDate").value = "";
       document.getElementById("fromPicker").value = "";
       document.getElementById("toPicker").value = "";
       getActiveData(true);
@@ -518,6 +501,7 @@
       activeTz = data.timezone || activeTz;
       const rows = data.rows || [];
       updateStats(rows);
+      syncDatesFromRows(rows);
       const tbody = document.getElementById("rows");
       if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No records.</td></tr>';
