@@ -637,6 +637,20 @@
         await getActiveData();
       } finally { btn.disabled = false; }
     });
+
+    async function initSession() {
+      try {
+        const r = await fetch("/api/session");
+        const d = await r.json().catch(() => ({}));
+        if (d.authed) {
+          document.getElementById("loginBox").style.display = "none";
+          document.getElementById("appBox").style.display = "block";
+          await loadConfig();
+          await loadRows(true);
+        }
+      } catch (_) {}
+    }
+    initSession();
   </script>
 </body>
 </html>
