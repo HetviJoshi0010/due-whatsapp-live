@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -12,7 +12,6 @@
       --bg-base: #eef4f9;
       --bg-glow-1: rgba(14, 165, 233, 0.14);
       --bg-glow-2: rgba(99, 102, 241, 0.12);
-      --diamond-stroke: rgba(15, 23, 42, 0.055);
       --card: rgba(255, 255, 255, 0.88);
       --text: #0f172a;
       --muted: #52637a;
@@ -33,7 +32,6 @@
       --bg-base: #060a13;
       --bg-glow-1: rgba(56, 189, 248, 0.16);
       --bg-glow-2: rgba(168, 85, 247, 0.14);
-      --diamond-stroke: rgba(186, 230, 253, 0.065);
       --card: rgba(13, 20, 34, 0.86);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -476,7 +474,7 @@
       document.getElementById("statTotal").textContent = rows.length;
       document.getElementById("statAutoOn").textContent = rows.filter(r => Boolean(r.auto_send)).length;
       document.getElementById("statReady").textContent = rows.filter(r => r.payment_status !== "done" && r.auto_send && ["pending", "failed"].includes(r.msg_status)).length;
-      document.getElementById("statSent").textContent = rows.filter(r => r.msg_status === "sent").length;
+      document.getElementById("statSent").textContent = rows.filter(r => ["sent", "dry_run"].includes(r.msg_status)).length;
     }
 
     async function loadConfig() {
@@ -542,6 +540,7 @@
               <button class="btn-sm btn-done" onclick="toggleDone(${id}, this)">${isDone ? "Pending" : "Done"}</button>
               <button class="btn-sm ${autoOn ? "btn-auto-on" : "btn-auto-off"}" onclick="toggleAuto(${id}, this)">${autoOn ? "OFF" : "ON"}</button>
               <button class="btn-sm btn-send" onclick="sendNow(${id}, this)" ${isDone ? "disabled" : ""}>Send</button>
+              <button class="btn-sm btn-auto-on" onclick="deleteRow(${id}, this)">Delete</button>
             </div></td>
           </tr>`;
       }).join("");
@@ -579,6 +578,17 @@
         </tr>`).join("");
     }
 
+    async function deleteRow(id, btn) {
+      if (!confirm("Delete this reminder record?")) return;
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/reminders/${id}`, { method: "DELETE" });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return alert(d.error || "Failed to delete");
+        await loadRows();
+      } finally { btn.disabled = false; }
+    }
+
     async function toggleDone(id, btn) {
       btn.disabled = true;
       try { const r = await fetch(`/api/reminders/${id}/done`, { method: "POST" }); if (r.ok) await loadRows(); }
@@ -612,6 +622,7 @@
         const d = await r.json().catch(() => ({}));
         alert(d.ok ? "Sent" : (d.error || "Failed"));
         await loadRows();
+        if (activeTab === "logs") await loadLogs();
       } finally { btn.disabled = false; }
     }
 
