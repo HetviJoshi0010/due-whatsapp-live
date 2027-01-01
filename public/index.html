@@ -1,75 +1,110 @@
-<!-- public/index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WhatsApp Reminder Panel</title>
+  <title>Tantej Diamonds — Reminder Panel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-grad: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
-                radial-gradient(circle at 90% 14%, rgba(59, 130, 246, 0.14), transparent 38%),
-                #f4f7fb;
-      --card: rgba(255, 255, 255, 0.92);
+      --bg-base: #eef4f9;
+      --bg-glow-1: rgba(14, 165, 233, 0.14);
+      --bg-glow-2: rgba(99, 102, 241, 0.12);
+      --diamond-stroke: rgba(15, 23, 42, 0.055);
+      --card: rgba(255, 255, 255, 0.88);
       --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --surface: #f8fafc;
-      --row-hover: #f1f5f9;
-      --primary: #10b981;
-      --primary-soft: rgba(16, 185, 129, 0.14);
-      --primary-text: #047857;
+      --muted: #52637a;
+      --border: rgba(148, 163, 184, 0.35);
+      --surface: rgba(248, 250, 252, 0.92);
+      --row-hover: rgba(224, 242, 254, 0.55);
+      --primary: #0284c7;
+      --primary-soft: rgba(14, 165, 233, 0.14);
+      --primary-text: #0369a1;
       --danger-soft: rgba(239, 68, 68, 0.14);
       --danger-text: #b91c1c;
-      --blue: #2563eb;
+      --blue: #1d4ed8;
       --blue-soft: rgba(37, 99, 235, 0.14);
       --blue-text: #1d4ed8;
-      --shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.18);
+      --shadow: 0 22px 48px -20px rgba(15, 23, 42, 0.22);
     }
     body.dark {
-      --bg-grad: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 34%),
-                radial-gradient(circle at 90% 14%, rgba(59, 130, 246, 0.16), transparent 36%),
-                #090d16;
-      --card: rgba(17, 24, 39, 0.92);
+      --bg-base: #060a13;
+      --bg-glow-1: rgba(56, 189, 248, 0.16);
+      --bg-glow-2: rgba(168, 85, 247, 0.14);
+      --diamond-stroke: rgba(186, 230, 253, 0.065);
+      --card: rgba(13, 20, 34, 0.86);
       --text: #f8fafc;
       --muted: #94a3b8;
-      --border: #1f2937;
-      --surface: #0f172a;
-      --row-hover: #172033;
-      --primary-soft: rgba(16, 185, 129, 0.2);
-      --primary-text: #34d399;
+      --border: rgba(148, 163, 184, 0.2);
+      --surface: rgba(15, 23, 42, 0.85);
+      --row-hover: rgba(30, 41, 59, 0.72);
+      --primary-soft: rgba(56, 189, 248, 0.2);
+      --primary-text: #7dd3fc;
       --danger-soft: rgba(239, 68, 68, 0.22);
       --danger-text: #f87171;
       --blue-soft: rgba(59, 130, 246, 0.22);
-      --blue-text: #60a5fa;
-      --shadow: 0 20px 45px -18px rgba(0, 0, 0, 0.65);
+      --blue-text: #93c5fd;
+      --shadow: 0 24px 55px -20px rgba(0, 0, 0, 0.75);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg-grad); color: var(--text); min-height: 100vh; padding: 24px 16px;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 14% 12%, var(--bg-glow-1), transparent 40%),
+        radial-gradient(circle at 88% 16%, var(--bg-glow-2), transparent 42%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.14' stroke-width='1'%3E%3Cpolygon points='48,6 90,48 48,90 6,48'/%3E%3Cpolygon points='48,22 74,48 48,74 22,48'/%3E%3Cline x1='48' y1='6' x2='48' y2='90'/%3E%3Cline x1='6' y1='48' x2='90' y2='48'/%3E%3C/g%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+      position: relative;
+      overflow-x: hidden;
     }
+    .diamond-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .diamond-bg-layer svg {
+      position: absolute;
+      width: 540px;
+      height: 540px;
+      opacity: 0.08;
+      stroke: currentColor;
+      fill: none;
+    }
+    .diamond-bg-layer .d-top { top: -160px; right: -120px; color: #38bdf8; }
+    .diamond-bg-layer .d-bottom { bottom: -190px; left: -140px; color: #818cf8; }
+    #loginBox, #appBox { position: relative; z-index: 1; }
+
     .theme-btn {
       display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px;
       border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
       color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
     }
     #loginBox { min-height: calc(100vh - 48px); display: flex; align-items: center; justify-content: center; }
-    .login-theme-corner { position: fixed; top: 20px; right: 20px; }
+    .login-theme-corner { position: fixed; top: 20px; right: 20px; z-index: 2; }
     .login-card {
-      background: var(--card); backdrop-filter: blur(12px); width: 100%; max-width: 420px;
-      padding: 38px 34px; border-radius: 24px; box-shadow: var(--shadow);
+      background: var(--card); backdrop-filter: blur(16px); width: 100%; max-width: 430px;
+      padding: 40px 34px; border-radius: 26px; box-shadow: var(--shadow);
       border: 1px solid var(--border); text-align: center;
     }
-    .brand-icon {
-      width: 62px; height: 62px; margin: 0 auto 18px; border-radius: 18px;
-      background: linear-gradient(135deg, #10b981, #047857); color: #fff;
-      display: flex; align-items: center; justify-content: center; font-size: 28px;
+    .diamond-mark {
+      width: 66px; height: 66px; margin: 0 auto 18px; border-radius: 20px;
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 26px -8px rgba(14, 165, 233, 0.65);
     }
-    .login-card h2 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .brand-tag {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--primary-text); margin-bottom: 6px;
+    }
+    .login-card h2 { font-size: 25px; font-weight: 800; margin-bottom: 4px; }
     .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 26px; }
     .input-group { text-align: left; margin-bottom: 16px; }
     .input-group label {
@@ -80,23 +115,26 @@
       width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
       border-radius: 12px; font-size: 14px; background: var(--surface); color: var(--text); outline: none;
     }
+    .input-group input:focus { border-color: var(--primary); }
     .btn-primary {
       width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
-      background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff;
       font-size: 14px; font-weight: 700; cursor: pointer;
     }
-    #appBox { display: none; max-width: 1320px; margin: 0 auto; }
+    #appBox { display: none; max-width: 1340px; margin: 0 auto; }
     .glass-card {
-      background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--border);
+      background: var(--card); backdrop-filter: blur(16px); border: 1px solid var(--border);
       border-radius: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
     }
     .topbar { padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
     .topbar-left { display: flex; align-items: center; gap: 14px; }
     .topbar-icon {
-      width: 46px; height: 46px; border-radius: 14px; background: var(--primary-soft);
-      color: var(--primary-text); display: flex; align-items: center; justify-content: center; font-size: 22px;
+      width: 48px; height: 48px; border-radius: 15px;
+      background: linear-gradient(135deg, rgba(14,165,233,0.18), rgba(29,78,216,0.22));
+      border: 1px solid var(--border); color: var(--primary-text);
+      display: flex; align-items: center; justify-content: center;
     }
-    .topbar h1 { font-size: 20px; font-weight: 800; }
+    .topbar h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
     .topbar span { font-size: 12px; color: var(--muted); }
     .bulk-bar { padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
     .stats-row { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -109,8 +147,8 @@
     .btn-bulk { padding: 10px 15px; border-radius: 12px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; }
     .btn-bulk:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-bulk-off { background: var(--danger-soft); color: var(--danger-text); border-color: rgba(239,68,68,0.28); }
-    .btn-bulk-on { background: var(--primary-soft); color: var(--primary-text); border-color: rgba(16,185,129,0.28); }
-    .btn-bulk-send { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+    .btn-bulk-on { background: var(--primary-soft); color: var(--primary-text); border-color: rgba(14,165,233,0.32); }
+    .btn-bulk-send { background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff; }
     .upload-card { padding: 20px 24px; }
     .upload-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
     .upload-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
@@ -129,7 +167,7 @@
     .tab-group { display: flex; gap: 8px; }
     .table-card { overflow: hidden; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+    table { width: 100%; border-collapse: collapse; min-width: 1020px; }
     thead th {
       background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 800;
       text-transform: uppercase; letter-spacing: 0.05em; padding: 13px 15px; text-align: left; border-bottom: 1px solid var(--border);
@@ -137,14 +175,14 @@
     tbody td { padding: 13px 15px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tbody tr:hover { background: var(--row-hover); }
     .name-cell { font-weight: 700; }
-    .sub-text { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; max-width: 260px; word-break: break-word; }
+    .sub-text { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; max-width: 280px; word-break: break-word; }
     .mono { font-variant-numeric: tabular-nums; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
     .badge-green { background: var(--primary-soft); color: var(--primary-text); }
     .badge-red { background: var(--danger-soft); color: var(--danger-text); }
     .badge-blue { background: var(--blue-soft); color: var(--blue-text); }
     .badge-gray { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
-    .err-text { display: block; font-size: 11px; color: var(--danger-text); margin-top: 3px; max-width: 240px; word-break: break-word; }
+    .err-text { display: block; font-size: 11px; color: var(--danger-text); margin-top: 3px; max-width: 250px; word-break: break-word; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .btn-sm { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; border: 1px solid transparent; cursor: pointer; }
     .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -156,10 +194,32 @@
   </style>
 </head>
 <body>
+  <div class="diamond-bg-layer" aria-hidden="true">
+    <svg class="d-top" viewBox="0 0 200 200">
+      <polygon points="100,8 192,100 100,192 8,100" stroke-width="1.2" />
+      <polygon points="100,34 166,100 100,166 34,100" stroke-width="1" />
+      <polygon points="48,58 152,58 182,92 100,178 18,92" stroke-width="1" />
+      <line x1="18" y1="92" x2="182" y2="92" stroke-width="0.9" />
+      <line x1="100" y1="58" x2="100" y2="178" stroke-width="0.9" />
+    </svg>
+    <svg class="d-bottom" viewBox="0 0 200 200">
+      <polygon points="100,10 190,100 100,190 10,100" stroke-width="1.2" />
+      <polygon points="45,60 155,60 180,95 100,176 20,95" stroke-width="1" />
+    </svg>
+  </div>
+
   <div id="loginBox">
     <button class="theme-btn login-theme-corner" onclick="toggleTheme()" id="loginThemeBtn"></button>
     <div class="login-card">
-      <div class="brand-icon">&#128172;</div>
+      <div class="diamond-mark">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <polygon points="6 3 18 3 22 9 12 21 2 9" />
+          <line x1="2" y1="9" x2="22" y2="9" />
+          <polyline points="8 3 12 9 16 3" />
+          <polyline points="6 9 12 21 18 9" />
+        </svg>
+      </div>
+      <div class="brand-tag">Tantej Diamonds</div>
       <h2 id="loginTitle"></h2>
       <p id="loginSub"></p>
       <form onsubmit="event.preventDefault(); login();">
@@ -175,7 +235,12 @@
   <div id="appBox">
     <div class="glass-card topbar">
       <div class="topbar-left">
-        <div class="topbar-icon">&#128172;</div>
+        <div class="topbar-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="6 3 18 3 22 9 12 21 2 9" />
+            <line x1="2" y1="9" x2="22" y2="9" />
+          </svg>
+        </div>
         <div>
           <h1 id="appTitle"></h1>
           <span id="appSub"></span>
@@ -268,8 +333,10 @@
 
   <script>
     const UI = {
+      brandName: "Tantej Diamonds",
+      subtitle: "Due Date WhatsApp Panel • Broker + Sale Person",
       loginTitle: "Sign In",
-      loginSub: "Reminder Control Panel",
+      loginSub: "Tantej Diamonds — Reminder Control Panel",
       signIn: "Sign In",
       uploadTitle: "Upload Sheet (.xls / .xlsx / .csv)",
       uploadSub: "Party, Broker / Broker No, Sale Person / Sale Person No, Balance(Rs), Due Dt, Stock Id",
@@ -290,6 +357,9 @@
     let activeTz = undefined;
 
     function setLabels() {
+      document.title = `${UI.brandName} — Reminder Panel`;
+      document.getElementById("appTitle").textContent = UI.brandName;
+      document.getElementById("appSub").textContent = UI.subtitle;
       document.getElementById("loginTitle").textContent = UI.loginTitle;
       document.getElementById("loginSub").textContent = UI.loginSub;
       document.getElementById("loginBtn").textContent = UI.signIn;
@@ -323,7 +393,7 @@
     }
 
     setLabels();
-    applyTheme(localStorage.getItem("due_theme") || "light");
+    applyTheme(localStorage.getItem("due_theme") || "dark");
 
     function escapeHtml(val) {
       return String(val ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -413,9 +483,13 @@
       const r = await fetch("/api/config");
       if (!r.ok) return;
       const cfg = await r.json();
-      document.title = cfg.brandName;
-      document.getElementById("appTitle").textContent = cfg.brandName;
-      document.getElementById("appSub").textContent = cfg.subtitle;
+      if (cfg.brandName && cfg.brandName !== "Due Date WhatsApp Panel") {
+        document.title = `${cfg.brandName} — Reminder Panel`;
+        document.getElementById("appTitle").textContent = cfg.brandName;
+      }
+      if (cfg.subtitle) {
+        document.getElementById("appSub").textContent = cfg.subtitle;
+      }
     }
 
     async function login() {
