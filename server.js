@@ -513,3 +513,21 @@ initDb()
     console.error("DB init failed:", err);
     process.exit(1);
   });
+app.delete("/api/reminders/cleanup", requireAuth, async (req, res) => {
+  const before = String(req.query.before || "").trim();
+  const includeLogs = String(req.query.logs || "") === "true";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) {
+    return res.status(400).json({ error: "before=YYYY-MM-DD required" });
+  }
+
+  const rRes = await pool.query("DELETE FROM reminders WHERE due_date < $1", [before]);
+  let lCount = 0;
+  if (includeLogs) {
+    const lRes = await pool.query(
+      "DELETE FROM message_logs WHERE (created_at AT TIME ZONE $1)::date < $2::date",
+      [getTimezone(), before]
+    );
+    lCount = lRes.rowCount;
+  }
+  res.json({ ok: true, deletedReminders: rRes.rowCount, deletedLogs: lCount });
+});
