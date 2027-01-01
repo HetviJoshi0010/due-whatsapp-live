@@ -176,7 +176,6 @@ function getRecipients(row) {
   if (brokerNo) list.push({ role: "Broker", name: row.broker_name || "Broker", number: brokerNo });
   if (salePersonNo) list.push({ role: "Sale Person", name: row.sale_person || "Sale Person", number: salePersonNo });
 
-  // Deduplicate if both have the same number
   const seen = new Set();
   const unique = [];
   for (const r of list) {
@@ -245,7 +244,6 @@ app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res
       const rawOverdue = lower["over due"] ?? lower.overdue ?? 0;
       const overdueDays = calcOverdueDays(dueDate, rawOverdue);
 
-      // Skip blank / summary rows
       if (!party || !dueDate) continue;
 
       const done = isDonePayment(lower["payment status"] || lower.payment || lower.status || "", balanceRs);
@@ -323,6 +321,13 @@ app.post("/api/reminders/:id/toggle", requireAuth, async (req, res) => {
   res.json({ ok: true, auto_send: nextAutoSend });
 });
 
+// Bulk ON/OFF for all reminders
+app.post("/api/reminders/bulk-toggle", requireAuth, async (req, res) => {
+  const autoSend = Boolean(req.body?.auto_send);
+  const result = await pool.query("UPDATE reminders SET auto_send = $1", [autoSend]);
+  res.json({ ok: true, auto_send: autoSend, updated: result.rowCount });
+});
+
 async function handleManualSend(req, res) {
   const { rows } = await pool.query("SELECT * FROM reminders WHERE id = $1", [req.params.id]);
   const row = rows[0];
@@ -343,6 +348,45 @@ async function handleManualSend(req, res) {
 
 app.post("/api/reminders/:id/send", requireAuth, handleManualSend);
 app.post("/api/reminders/:id/test", requireAuth, handleManualSend);
+
+// Bulk Send Now for all eligible rows
+app.post("/api/reminders/send-all", requireAuth, async (req, res) => {
+  const { rows } = await pool.query(
+    `
+    SELECT * FROM reminders
+    WHERE payment_status != 'done'
+      AND auto_send = TRUE
+      AND msg_status IN ('pending', 'failed')
+    ORDER BY due_date ASC, id ASC
+    `
+  );
+
+  let sent = 0;
+  let failed = 0;
+  const errors = [];
+
+  for (const row of rows) {
+    try {
+      await deliverReminderRow(row);
+      sent++;
+    } catch (err) {
+      failed++;
+      errors.push(`${row.party_name || row.contact_name}: ${err.message}`);
+      await pool.query("UPDATE reminders SET msg_status = 'failed', error_msg = $1 WHERE id = $2", [
+        err.message.slice(0, 300),
+        row.id
+      ]);
+    }
+  }
+
+  res.json({
+    ok: true,
+    total: rows.length,
+    sent,
+    failed,
+    error: errors.slice(0, 3).join(" | ")
+  });
+});
 
 cron.schedule(
   "0 9 * * *",
