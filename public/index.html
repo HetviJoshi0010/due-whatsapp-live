@@ -434,10 +434,11 @@
       return s ? `?${s}` : "";
     }
 
-    function syncDatesFromRows(rows) {
+    function syncDatesFromRows(rows, force = false) {
       const fromEl = document.getElementById("fromPicker");
       const toEl = document.getElementById("toPicker");
-      if (fromEl.value || toEl.value || !rows.length) return;
+      if (!force && (fromEl.value || toEl.value)) return;
+      if (!rows.length) return;
       const dates = rows.map(r => r.due_date).filter(Boolean).sort();
       if (dates.length) {
         fromEl.value = dates[0];
@@ -499,6 +500,7 @@
         document.getElementById("appBox").style.display = "block";
         await loadConfig();
         setDefaultDatesIfEmpty();
+        await loadRows();
       } finally { btn.disabled = false; }
     }
 
@@ -514,7 +516,7 @@
       activeTz = data.timezone || activeTz;
       const rows = data.rows || [];
       updateStats(rows);
-      syncDatesFromRows(rows);
+      syncDatesFromRows(rows, forceAll);
       const tbody = document.getElementById("rows");
       if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No records.</td></tr>';
@@ -660,7 +662,7 @@
           document.getElementById("appBox").style.display = "block";
           await loadConfig();
           setDefaultDatesIfEmpty();
-          await loadRows(true);
+          await loadRows();
         }
       } catch (_) {}
     }
