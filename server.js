@@ -1,3 +1,4 @@
+// server.js
 const fs = require("fs");
 const express = require("express");
 const session = require("express-session");
@@ -186,7 +187,7 @@ async function sendWhatsAppMessage({ number, row }) {
   const amount = formatINR(row.balance_rs);
   const overdue = String(calcOverdueDays(row.due_date, row.overdue_days));
 
-  const res = await fetch(`[https://graph.facebook.com/$](https://graph.facebook.com/$){apiVer}/${phoneId}/messages`, {
+  const res = await fetch(`https://graph.facebook.com/${apiVer}/${phoneId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -374,14 +375,15 @@ app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res
 app.get("/api/reminders", requireAuth, async (req, res) => {
   const from = String(req.query.from || "").trim();
   const to = String(req.query.to || "").trim();
+  const showAll = String(req.query.all || "") === "true";
   const params = [];
   const where = [];
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+  if (!showAll && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
     params.push(from);
     where.push(`due_date >= $${params.length}`);
   }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+  if (!showAll && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
     params.push(to);
     where.push(`due_date <= $${params.length}`);
   }
@@ -398,24 +400,25 @@ app.get("/api/reminders", requireAuth, async (req, res) => {
 app.get("/api/logs", requireAuth, async (req, res) => {
   const from = String(req.query.from || "").trim();
   const to = String(req.query.to || "").trim();
+  const showAll = String(req.query.all || "") === "true";
   const tz = getTimezone();
   const params = [tz];
   const where = [];
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+  if (!showAll && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
     params.push(from);
-    where.push(`COALESCE(NULLIF(due_date, ''), TO_CHAR(created_at AT TIME ZONE $1, 'YYYY-MM-DD')) >= $${params.length}`);
+    where.push(`TO_CHAR(created_at AT TIME ZONE $1, 'YYYY-MM-DD') >= $${params.length}`);
   }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+  if (!showAll && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
     params.push(to);
-    where.push(`COALESCE(NULLIF(due_date, ''), TO_CHAR(created_at AT TIME ZONE $1, 'YYYY-MM-DD')) <= $${params.length}`);
+    where.push(`TO_CHAR(created_at AT TIME ZONE $1, 'YYYY-MM-DD') <= $${params.length}`);
   }
 
   const sql = `
     SELECT * FROM message_logs
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
     ORDER BY created_at DESC, id DESC
-    LIMIT 300
+    LIMIT 1000
   `;
   const { rows } = await pool.query(sql, params);
   res.json({ rows, timezone: tz });
