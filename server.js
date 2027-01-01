@@ -18,7 +18,12 @@ app.use(
     secret: process.env.SESSION_SECRET || "change-session-secret",
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: "lax" }
+    rolling: true, // optional: active request hoy tyare 1 hour reset thashe
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 1000 // 1 hour (in ms)
+    }
   })
 );
 
