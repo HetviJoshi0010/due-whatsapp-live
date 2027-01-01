@@ -45,6 +45,10 @@ app.post("/api/login", (req, res) => {
   res.json({ ok: true });
 });
 
+app.get("/api/session", (req, res) => {
+  res.json({ authed: Boolean(req.session?.authed) });
+});
+
 app.get("/api/config", requireAuth, (req, res) => {
   res.json({
     brandName: process.env.APP_BRAND_NAME || "Tantej Diamonds",
