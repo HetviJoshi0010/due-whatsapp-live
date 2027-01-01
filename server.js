@@ -27,7 +27,7 @@ app.use(
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.COOKIE_SECURE === "true",
-      maxAge: 60 * 60 * 1000 // 1 hour (in ms)
+      maxAge: 90 * 60 * 1000 // 1 hour 30 minutes (in ms)
     }
   })
 );
