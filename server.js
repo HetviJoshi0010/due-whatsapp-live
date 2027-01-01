@@ -34,6 +34,14 @@ app.post("/api/login", (req, res) => {
   res.json({ ok: true });
 });
 
+app.get("/api/config", requireAuth, (req, res) => {
+  res.json({
+    brandName: process.env.APP_BRAND_NAME || "Due Date WhatsApp Panel",
+    subtitle: process.env.APP_SUBTITLE || "Broker + Sale Person • Manual Send Only",
+    dryRun: process.env.WA_DRY_RUN === "true"
+  });
+});
+
 function normalizeDate(val) {
   if (!val) return "";
   if (val instanceof Date && !isNaN(val.getTime())) {
@@ -57,7 +65,8 @@ function cleanNumber(raw) {
   const str = typeof raw === "number" ? String(Math.round(raw)) : String(raw);
   const digits = str.replace(/\D/g, "");
   if (!digits) return "";
-  return digits.length === 10 ? `91${digits}` : digits;
+  const cc = (process.env.DEFAULT_COUNTRY_CODE || "91").replace(/\D/g, "");
+  return digits.length === 10 && cc ? `${cc}${digits}` : digits;
 }
 
 function parseAmount(raw) {
@@ -82,28 +91,22 @@ function getSalespersonMap() {
   const raw = process.env.SALESPERSON_NUMBERS || "";
   for (const part of raw.split(",")) {
     const [name, num] = part.split("=").map((x) => (x || "").trim());
-    if (name && num) {
-      map[name.toLowerCase()] = cleanNumber(num);
-    }
+    if (name && num) map[name.toLowerCase()] = cleanNumber(num);
   }
   return map;
 }
 
-function todayIST() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+function getTimezone() {
+  return process.env.APP_TIMEZONE || "Asia/Kolkata";
 }
 
-function isSundayIST() {
-  const weekday = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short"
-  }).format(new Date());
-  return weekday === "Sun";
+function todayInTz() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: getTimezone() }).format(new Date());
 }
 
 function calcOverdueDays(dueDateStr, fallbackOverdue) {
   if (dueDateStr) {
-    const today = new Date(`${todayIST()}T00:00:00Z`);
+    const today = new Date(`${todayInTz()}T00:00:00Z`);
     const due = new Date(`${dueDateStr}T00:00:00Z`);
     const diff = Math.floor((today - due) / (1000 * 60 * 60 * 24));
     if (diff >= 0) return diff;
@@ -113,12 +116,54 @@ function calcOverdueDays(dueDateStr, fallbackOverdue) {
   return 0;
 }
 
+function buildEntryKey({ party, stockId, dueDate, brokerNo, salePersonNo }) {
+  const p = String(party || "").trim().toLowerCase();
+  const s = String(stockId || "").trim().toLowerCase();
+  const d = String(dueDate || "").trim();
+  if (s) return `${p}|${s}|${d}`;
+  return `${p}||${d}|${cleanNumber(brokerNo)}|${cleanNumber(salePersonNo)}`;
+}
+
 function buildReminderText(row) {
+  const brand = process.env.APP_BRAND_NAME || "Account Reminder";
   const party = row.party_name || row.contact_name || "Customer";
   const stockId = row.stock_id || "-";
   const amount = formatINR(row.balance_rs);
   const overdue = calcOverdueDays(row.due_date, row.overdue_days);
-  return `TANTEJ DIAMOND ACCOUNT: ${party} na Stock Id ${stockId} nu Rs. ${amount} baki che, ${overdue} divas overdue che. Aaje payment clear kari aapjo.`;
+  const tpl =
+    process.env.WA_TEXT_TEMPLATE ||
+    "{brand}: {party} (Stock {stockId}) balance Rs. {amount}, overdue {overdue} days.";
+  return tpl
+    .replace(/\{brand\}/g, brand)
+    .replace(/\{party\}/g, party)
+    .replace(/\{stockId\}/g, stockId)
+    .replace(/\{amount\}/g, amount)
+    .replace(/\{overdue\}/g, String(overdue));
+}
+
+async function insertMessageLog({ row, recipientRole, recipientNumber, sendMode, status, errorMsg = null }) {
+  await pool.query(
+    `
+    INSERT INTO message_logs (
+      reminder_id, party_name, stock_id, due_date, balance_rs,
+      recipient_role, recipient_number, send_mode, status, error_msg, preview_msg
+    )
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    `,
+    [
+      row.id,
+      row.party_name || row.contact_name,
+      row.stock_id || "",
+      row.due_date,
+      row.balance_rs || 0,
+      recipientRole,
+      recipientNumber,
+      sendMode,
+      status,
+      errorMsg ? String(errorMsg).slice(0, 300) : null,
+      buildReminderText(row)
+    ]
+  );
 }
 
 async function sendWhatsAppMessage({ number, row }) {
@@ -131,6 +176,8 @@ async function sendWhatsAppMessage({ number, row }) {
   const token = process.env.WA_CLOUD_TOKEN;
   const phoneId = process.env.WA_PHONE_NUMBER_ID;
   const template = process.env.WA_TEMPLATE_NAME || "due_date_reminder";
+  const langCode = process.env.WA_TEMPLATE_LANG || "en";
+  const apiVer = process.env.WA_API_VERSION || "v21.0";
 
   if (!token || !phoneId) throw new Error("WA_CLOUD_TOKEN or WA_PHONE_NUMBER_ID missing");
 
@@ -139,7 +186,7 @@ async function sendWhatsAppMessage({ number, row }) {
   const amount = formatINR(row.balance_rs);
   const overdue = String(calcOverdueDays(row.due_date, row.overdue_days));
 
-  const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
+  const res = await fetch(`[https://graph.facebook.com/$](https://graph.facebook.com/$){apiVer}/${phoneId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -148,7 +195,7 @@ async function sendWhatsAppMessage({ number, row }) {
       type: "template",
       template: {
         name: template,
-        language: { code: "en" },
+        language: { code: langCode },
         components: [
           {
             type: "body",
@@ -186,24 +233,49 @@ function getRecipients(row) {
   return unique;
 }
 
-async function deliverReminderRow(row) {
+async function deliverReminderRow(row, sendMode = "manual") {
   const recipients = getRecipients(row);
   if (recipients.length === 0) {
-    throw new Error("Neither Broker No nor Sale Person No found");
+    const errMsg = "Neither Broker No nor Sale Person No found";
+    await insertMessageLog({
+      row,
+      recipientRole: "None",
+      recipientNumber: "-",
+      sendMode,
+      status: "failed",
+      errorMsg: errMsg
+    });
+    throw new Error(errMsg);
   }
 
+  let okCount = 0;
   const errors = [];
+
   for (const rec of recipients) {
     try {
       await sendWhatsAppMessage({ number: rec.number, row });
+      okCount++;
+      await insertMessageLog({
+        row,
+        recipientRole: rec.role,
+        recipientNumber: rec.number,
+        sendMode,
+        status: process.env.WA_DRY_RUN === "true" ? "dry_run" : "sent"
+      });
     } catch (err) {
       errors.push(`${rec.role} (${rec.number}): ${err.message}`);
+      await insertMessageLog({
+        row,
+        recipientRole: rec.role,
+        recipientNumber: rec.number,
+        sendMode,
+        status: "failed",
+        errorMsg: err.message
+      });
     }
   }
 
-  if (errors.length === recipients.length) {
-    throw new Error(errors.join(" | "));
-  }
+  if (okCount === 0) throw new Error(errors.join(" | "));
 
   await pool.query(
     "UPDATE reminders SET msg_status = 'sent', error_msg = $1, sent_at = NOW() WHERE id = $2",
@@ -249,31 +321,41 @@ app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res
       const payStatus = done ? "done" : "pending";
       const msgStatus = done ? "stopped" : "pending";
       const primaryNumber = brokerNo || salePersonNo || cleanNumber(lower["party no"] || lower.number || "");
+      const entryKey = buildEntryKey({ party, stockId, dueDate, brokerNo, salePersonNo });
 
       await client.query(
         `
         INSERT INTO reminders (
           contact_name, party_name, number, due_date,
           broker_name, broker_no, sale_person, sale_person_no,
-          balance_rs, overdue_days, stock_id,
+          balance_rs, overdue_days, stock_id, entry_key,
           payment_status, msg_status, auto_send
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,TRUE)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,TRUE)
+        ON CONFLICT (entry_key) DO UPDATE SET
+          contact_name = EXCLUDED.contact_name,
+          party_name = EXCLUDED.party_name,
+          number = EXCLUDED.number,
+          broker_name = EXCLUDED.broker_name,
+          broker_no = EXCLUDED.broker_no,
+          sale_person = EXCLUDED.sale_person,
+          sale_person_no = EXCLUDED.sale_person_no,
+          balance_rs = EXCLUDED.balance_rs,
+          overdue_days = EXCLUDED.overdue_days,
+          stock_id = EXCLUDED.stock_id,
+          payment_status = EXCLUDED.payment_status,
+          msg_status = CASE
+            WHEN EXCLUDED.payment_status = 'done' THEN 'stopped'
+            WHEN reminders.msg_status = 'sent' AND ABS(COALESCE(reminders.balance_rs, 0) - EXCLUDED.balance_rs) < 0.01 THEN 'sent'
+            ELSE 'pending'
+          END,
+          error_msg = NULL
         `,
         [
-          party,
-          party,
-          primaryNumber,
-          dueDate,
-          brokerName,
-          brokerNo,
-          salePerson,
-          salePersonNo,
-          balanceRs,
-          overdueDays,
-          stockId,
-          payStatus,
-          msgStatus
+          party, party, primaryNumber, dueDate,
+          brokerName, brokerNo, salePerson, salePersonNo,
+          balanceRs, overdueDays, stockId, entryKey,
+          payStatus, msgStatus
         ]
       );
       count++;
@@ -290,8 +372,53 @@ app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res
 });
 
 app.get("/api/reminders", requireAuth, async (req, res) => {
-  const { rows } = await pool.query("SELECT * FROM reminders ORDER BY due_date ASC, id ASC");
-  res.json({ rows });
+  const from = String(req.query.from || "").trim();
+  const to = String(req.query.to || "").trim();
+  const params = [];
+  const where = [];
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+    params.push(from);
+    where.push(`due_date >= $${params.length}`);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    params.push(to);
+    where.push(`due_date <= $${params.length}`);
+  }
+
+  const sql = `
+    SELECT * FROM reminders
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY due_date DESC, id DESC
+  `;
+  const { rows } = await pool.query(sql, params);
+  res.json({ rows, timezone: getTimezone() });
+});
+
+app.get("/api/logs", requireAuth, async (req, res) => {
+  const from = String(req.query.from || "").trim();
+  const to = String(req.query.to || "").trim();
+  const tz = getTimezone();
+  const params = [tz];
+  const where = [];
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+    params.push(from);
+    where.push(`COALESCE(NULLIF(due_date, ''), TO_CHAR(created_at AT TIME ZONE $1, 'YYYY-MM-DD')) >= $${params.length}`);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    params.push(to);
+    where.push(`COALESCE(NULLIF(due_date, ''), TO_CHAR(created_at AT TIME ZONE $1, 'YYYY-MM-DD')) <= $${params.length}`);
+  }
+
+  const sql = `
+    SELECT * FROM message_logs
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY created_at DESC, id DESC
+    LIMIT 300
+  `;
+  const { rows } = await pool.query(sql, params);
+  res.json({ rows, timezone: tz });
 });
 
 app.post("/api/reminders/:id/done", requireAuth, async (req, res) => {
@@ -303,9 +430,7 @@ app.post("/api/reminders/:id/done", requireAuth, async (req, res) => {
   const nextMsg = nextDone === "done" ? "stopped" : row.sent_at ? "sent" : "pending";
 
   await pool.query("UPDATE reminders SET payment_status = $1, msg_status = $2 WHERE id = $3", [
-    nextDone,
-    nextMsg,
-    row.id
+    nextDone, nextMsg, row.id
   ]);
   res.json({ ok: true, payment_status: nextDone, msg_status: nextMsg });
 });
@@ -320,7 +445,6 @@ app.post("/api/reminders/:id/toggle", requireAuth, async (req, res) => {
   res.json({ ok: true, auto_send: nextAutoSend });
 });
 
-// Bulk ON/OFF for all reminders
 app.post("/api/reminders/bulk-toggle", requireAuth, async (req, res) => {
   const autoSend = Boolean(req.body?.auto_send);
   const result = await pool.query("UPDATE reminders SET auto_send = $1", [autoSend]);
@@ -334,12 +458,11 @@ async function handleManualSend(req, res) {
   if (row.payment_status === "done") return res.status(400).json({ error: "Payment done — message stopped" });
 
   try {
-    await deliverReminderRow(row);
+    await deliverReminderRow(row, "manual");
     res.json({ ok: true });
   } catch (err) {
     await pool.query("UPDATE reminders SET msg_status = 'failed', error_msg = $1 WHERE id = $2", [
-      err.message.slice(0, 300),
-      row.id
+      err.message.slice(0, 300), row.id
     ]);
     res.status(500).json({ error: err.message });
   }
@@ -348,7 +471,6 @@ async function handleManualSend(req, res) {
 app.post("/api/reminders/:id/send", requireAuth, handleManualSend);
 app.post("/api/reminders/:id/test", requireAuth, handleManualSend);
 
-// Bulk Send Now for all eligible rows
 app.post("/api/reminders/send-all", requireAuth, async (req, res) => {
   const { rows } = await pool.query(
     `
@@ -366,56 +488,19 @@ app.post("/api/reminders/send-all", requireAuth, async (req, res) => {
 
   for (const row of rows) {
     try {
-      await deliverReminderRow(row);
+      await deliverReminderRow(row, "bulk");
       sent++;
     } catch (err) {
       failed++;
       errors.push(`${row.party_name || row.contact_name}: ${err.message}`);
       await pool.query("UPDATE reminders SET msg_status = 'failed', error_msg = $1 WHERE id = $2", [
-        err.message.slice(0, 300),
-        row.id
+        err.message.slice(0, 300), row.id
       ]);
     }
   }
 
-  res.json({
-    ok: true,
-    total: rows.length,
-    sent,
-    failed,
-    error: errors.slice(0, 3).join(" | ")
-  });
+  res.json({ ok: true, total: rows.length, sent, failed, error: errors.slice(0, 3).join(" | ") });
 });
-
-      return;
-    }
-
-    const today = todayIST();
-    const { rows } = await pool.query(
-      `
-      SELECT * FROM reminders
-      WHERE payment_status != 'done'
-        AND auto_send = TRUE
-        AND msg_status = 'pending'
-        AND due_date <= $1
-      ORDER BY id ASC
-      `,
-      [today]
-    );
-
-    for (const row of rows) {
-      try {
-        await deliverReminderRow(row);
-      } catch (err) {
-        await pool.query("UPDATE reminders SET msg_status = 'failed', error_msg = $1 WHERE id = $2", [
-          err.message.slice(0, 300),
-          row.id
-        ]);
-      }
-    }
-  },
-  { timezone: "Asia/Kolkata" }
-);
 
 app.use(express.static("public"));
 
