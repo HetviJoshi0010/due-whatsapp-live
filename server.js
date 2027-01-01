@@ -47,8 +47,8 @@ app.post("/api/login", (req, res) => {
 
 app.get("/api/config", requireAuth, (req, res) => {
   res.json({
-    brandName: process.env.APP_BRAND_NAME || "Due Date WhatsApp Panel",
-    subtitle: process.env.APP_SUBTITLE || "Broker + Sale Person • Manual Send Only",
+    brandName: process.env.APP_BRAND_NAME || "Tantej Diamonds",
+    subtitle: process.env.APP_SUBTITLE || "Due Date WhatsApp Panel • Broker + Sale Person",
     dryRun: process.env.WA_DRY_RUN === "true"
   });
 });
@@ -136,7 +136,7 @@ function buildEntryKey({ party, stockId, dueDate, brokerNo, salePersonNo }) {
 }
 
 function buildReminderText(row) {
-  const brand = process.env.APP_BRAND_NAME || "Account Reminder";
+  const brand = process.env.APP_BRAND_NAME || "Tantej Diamonds";
   const party = row.party_name || row.contact_name || "Customer";
   const stockId = row.stock_id || "-";
   const amount = formatINR(row.balance_rs);
@@ -153,28 +153,32 @@ function buildReminderText(row) {
 }
 
 async function insertMessageLog({ row, recipientRole, recipientNumber, sendMode, status, errorMsg = null }) {
-  await pool.query(
-    `
-    INSERT INTO message_logs (
-      reminder_id, party_name, stock_id, due_date, balance_rs,
-      recipient_role, recipient_number, send_mode, status, error_msg, preview_msg
-    )
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-    `,
-    [
-      row.id,
-      row.party_name || row.contact_name,
-      row.stock_id || "",
-      row.due_date,
-      row.balance_rs || 0,
-      recipientRole,
-      recipientNumber,
-      sendMode,
-      status,
-      errorMsg ? String(errorMsg).slice(0, 300) : null,
-      buildReminderText(row)
-    ]
-  );
+  try {
+    await pool.query(
+      `
+      INSERT INTO message_logs (
+        reminder_id, party_name, stock_id, due_date, balance_rs,
+        recipient_role, recipient_number, send_mode, status, error_msg, preview_msg
+      )
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      `,
+      [
+        row.id,
+        row.party_name || row.contact_name,
+        row.stock_id || "",
+        row.due_date,
+        row.balance_rs || 0,
+        recipientRole,
+        recipientNumber,
+        sendMode,
+        status,
+        errorMsg ? String(errorMsg).slice(0, 300) : null,
+        buildReminderText(row)
+      ]
+    );
+  } catch (logErr) {
+    console.error("Failed to insert message_logs:", logErr);
+  }
 }
 
 async function sendWhatsAppMessage({ number, row }) {
@@ -229,9 +233,13 @@ function getRecipients(row) {
   const list = [];
   const brokerNo = cleanNumber(row.broker_no);
   const salePersonNo = cleanNumber(row.sale_person_no);
+  const fallbackNo = cleanNumber(row.number);
 
   if (brokerNo) list.push({ role: "Broker", name: row.broker_name || "Broker", number: brokerNo });
   if (salePersonNo) list.push({ role: "Sale Person", name: row.sale_person || "Sale Person", number: salePersonNo });
+  if (!brokerNo && !salePersonNo && fallbackNo) {
+    list.push({ role: "Party / Fallback", name: row.party_name || row.contact_name || "Customer", number: fallbackNo });
+  }
 
   const seen = new Set();
   const unique = [];
@@ -288,9 +296,10 @@ async function deliverReminderRow(row, sendMode = "manual") {
 
   if (okCount === 0) throw new Error(errors.join(" | "));
 
+  const finalStatus = process.env.WA_DRY_RUN === "true" ? "dry_run" : "sent";
   await pool.query(
-    "UPDATE reminders SET msg_status = 'sent', error_msg = $1, sent_at = NOW() WHERE id = $2",
-    [errors.length ? errors.join(" | ").slice(0, 300) : null, row.id]
+    "UPDATE reminders SET msg_status = $1, error_msg = $2, sent_at = NOW() WHERE id = $3",
+    [finalStatus, errors.length ? errors.join(" | ").slice(0, 300) : null, row.id]
   );
 }
 
@@ -357,7 +366,7 @@ app.post("/api/upload", requireAuth, upload.single("excelFile"), async (req, res
           payment_status = EXCLUDED.payment_status,
           msg_status = CASE
             WHEN EXCLUDED.payment_status = 'done' THEN 'stopped'
-            WHEN reminders.msg_status = 'sent' AND ABS(COALESCE(reminders.balance_rs, 0) - EXCLUDED.balance_rs) < 0.01 THEN 'sent'
+            WHEN reminders.msg_status IN ('sent', 'dry_run') AND ABS(COALESCE(reminders.balance_rs, 0) - EXCLUDED.balance_rs) < 0.01 THEN reminders.msg_status
             ELSE 'pending'
           END,
           error_msg = NULL
@@ -481,6 +490,16 @@ app.delete("/api/reminders/cleanup", requireAuth, async (req, res) => {
     lCount = lRes.rowCount;
   }
   res.json({ ok: true, deletedReminders: rRes.rowCount, deletedLogs: lCount });
+});
+
+app.delete("/api/reminders/:id", requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid id" });
+  }
+  const result = await pool.query("DELETE FROM reminders WHERE id = $1 RETURNING id", [id]);
+  if (!result.rowCount) return res.status(404).json({ error: "Not found" });
+  res.json({ ok: true, deletedId: id });
 });
 
 async function handleManualSend(req, res) {
