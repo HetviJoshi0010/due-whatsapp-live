@@ -1,12 +1,13 @@
+<!-- public/index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WhatsApp Reminder Panel</title>
-  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
-  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
-  <link href="[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-grad: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 36%),
@@ -122,6 +123,9 @@
     #msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
     .filter-bar { padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
     .filter-left { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+    .date-combo { display: flex; gap: 6px; align-items: center; }
+    .date-combo input[type="text"] { width: 128px; }
+    .date-combo input[type="date"] { width: 38px; padding: 9px 4px; }
     .tab-group { display: flex; gap: 8px; }
     .table-card { overflow: hidden; }
     .table-wrap { overflow-x: auto; }
@@ -133,14 +137,14 @@
     tbody td { padding: 13px 15px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tbody tr:hover { background: var(--row-hover); }
     .name-cell { font-weight: 700; }
-    .sub-text { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sub-text { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; max-width: 260px; word-break: break-word; }
     .mono { font-variant-numeric: tabular-nums; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
     .badge-green { background: var(--primary-soft); color: var(--primary-text); }
     .badge-red { background: var(--danger-soft); color: var(--danger-text); }
     .badge-blue { background: var(--blue-soft); color: var(--blue-text); }
     .badge-gray { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
-    .err-text { display: block; font-size: 11px; color: var(--danger-text); margin-top: 3px; max-width: 220px; word-break: break-word; }
+    .err-text { display: block; font-size: 11px; color: var(--danger-text); margin-top: 3px; max-width: 240px; word-break: break-word; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .btn-sm { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; border: 1px solid transparent; cursor: pointer; }
     .btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -208,11 +212,21 @@
       <div class="filter-left">
         <div class="input-group" style="margin:0;">
           <label for="fromDate">From</label>
-          <input id="fromDate" type="date" />
+          <div class="date-combo">
+            <input id="fromDate" type="text" placeholder="Date" autocomplete="off"
+                   onfocus="openPicker('fromDate','fromPicker')"
+                   oninput="syncTextToPicker('fromDate','fromPicker')" />
+            <input id="fromPicker" type="date" onchange="syncPickerToText('fromPicker','fromDate')" />
+          </div>
         </div>
         <div class="input-group" style="margin:0;">
           <label for="toDate">To</label>
-          <input id="toDate" type="date" />
+          <div class="date-combo">
+            <input id="toDate" type="text" placeholder="Date" autocomplete="off"
+                   onfocus="openPicker('toDate','toPicker')"
+                   oninput="syncTextToPicker('toDate','toPicker')" />
+            <input id="toPicker" type="date" onchange="syncPickerToText('toPicker','toDate')" />
+          </div>
         </div>
         <button class="btn-bulk btn-bulk-send" id="getDataBtn" onclick="getActiveData()"></button>
         <button class="btn-sm btn-done" style="padding:10px 14px;" id="allDataBtn" onclick="loadAllData()"></button>
@@ -242,8 +256,8 @@
         <table>
           <thead>
             <tr>
-              <th>Time</th><th>Party / Stock</th><th>Role</th><th>Number</th>
-              <th>Balance</th><th>Mode</th><th>Status</th><th>Error</th>
+              <th>Time (IST)</th><th>Party / Stock</th><th>Due Date</th><th>Recipient</th>
+              <th>Balance</th><th>Mode</th><th>Status</th><th>Message / Error</th>
             </tr>
           </thead>
           <tbody id="logRows"></tbody>
@@ -326,9 +340,39 @@
       return '<span class="badge badge-blue">pending</span>';
     }
 
+    function toISO(val) {
+      const s = String(val || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+    }
+
+    function toDisplay(iso) {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+    }
+
+    function syncPickerToText(pickerId, textId) {
+      const iso = document.getElementById(pickerId).value;
+      document.getElementById(textId).value = iso ? toDisplay(iso) : "";
+    }
+
+    function syncTextToPicker(textId, pickerId) {
+      const iso = toISO(document.getElementById(textId).value);
+      if (iso) document.getElementById(pickerId).value = iso;
+    }
+
+    function openPicker(textId, pickerId) {
+      const picker = document.getElementById(pickerId);
+      syncTextToPicker(textId, pickerId);
+      if (typeof picker.showPicker === "function") {
+        try { picker.showPicker(); } catch (_) {}
+      }
+    }
+
     function getDateQuery() {
-      const from = document.getElementById("fromDate").value;
-      const to = document.getElementById("toDate").value;
+      const from = toISO(document.getElementById("fromDate").value) || document.getElementById("fromPicker").value;
+      const to = toISO(document.getElementById("toDate").value) || document.getElementById("toPicker").value;
       const qs = new URLSearchParams();
       if (from) qs.set("from", from);
       if (to) qs.set("to", to);
@@ -348,12 +392,14 @@
     function loadAllData() {
       document.getElementById("fromDate").value = "";
       document.getElementById("toDate").value = "";
-      getActiveData();
+      document.getElementById("fromPicker").value = "";
+      document.getElementById("toPicker").value = "";
+      getActiveData(true);
     }
 
-    async function getActiveData() {
-      if (activeTab === "logs") await loadLogs();
-      else await loadRows();
+    async function getActiveData(forceAll = false) {
+      if (activeTab === "logs") await loadLogs(forceAll);
+      else await loadRows(forceAll);
     }
 
     function updateStats(rows) {
@@ -388,8 +434,9 @@
       } finally { btn.disabled = false; }
     }
 
-    async function loadRows() {
-      const r = await fetch("/api/reminders" + getDateQuery());
+    async function loadRows(forceAll = false) {
+      const qs = forceAll ? "?all=true" : getDateQuery();
+      const r = await fetch("/api/reminders" + qs);
       if (r.status === 401) {
         document.getElementById("appBox").style.display = "none";
         document.getElementById("loginBox").style.display = "flex";
@@ -426,8 +473,9 @@
       }).join("");
     }
 
-    async function loadLogs() {
-      const r = await fetch("/api/logs" + getDateQuery());
+    async function loadLogs(forceAll = false) {
+      const qs = forceAll ? "?all=true" : getDateQuery();
+      const r = await fetch("/api/logs" + qs);
       if (r.status === 401) {
         document.getElementById("appBox").style.display = "none";
         document.getElementById("loginBox").style.display = "flex";
@@ -445,12 +493,15 @@
         <tr>
           <td class="mono">${escapeHtml(new Date(x.created_at).toLocaleString(undefined, activeTz ? { timeZone: activeTz } : {}))}</td>
           <td><span class="name-cell">${escapeHtml(x.party_name || "-")}</span><span class="sub-text">${escapeHtml(x.stock_id || "-")}</span></td>
-          <td>${escapeHtml(x.recipient_role)}</td>
-          <td class="mono">${escapeHtml(x.recipient_number)}</td>
+          <td class="mono">${escapeHtml(x.due_date || "-")}</td>
+          <td>${escapeHtml(x.recipient_role)}<span class="sub-text mono">${escapeHtml(x.recipient_number || "-")}</span></td>
           <td class="mono">${formatAmount(x.balance_rs)}</td>
           <td>${escapeHtml(x.send_mode)}</td>
           <td>${msgBadge(x.status)}</td>
-          <td>${x.error_msg ? '<span class="err-text">' + escapeHtml(x.error_msg) + '</span>' : "-"}</td>
+          <td>
+            ${x.preview_msg ? '<span class="sub-text">' + escapeHtml(x.preview_msg) + '</span>' : ""}
+            ${x.error_msg ? '<span class="err-text">' + escapeHtml(x.error_msg) + '</span>' : ""}
+          </td>
         </tr>`).join("");
     }
 
