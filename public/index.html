@@ -412,6 +412,18 @@
       return '<span class="badge badge-blue">pending</span>';
     }
 
+    function getTodayISO() {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: activeTz || "Asia/Kolkata" }).format(new Date());
+    }
+
+    function setDefaultDatesIfEmpty() {
+      const fromEl = document.getElementById("fromPicker");
+      const toEl = document.getElementById("toPicker");
+      const today = getTodayISO();
+      if (!fromEl.value) fromEl.value = today;
+      if (!toEl.value) toEl.value = today;
+    }
+
     function getDateQuery() {
       const from = document.getElementById("fromPicker").value;
       const to = document.getElementById("toPicker").value;
@@ -486,6 +498,7 @@
         document.getElementById("loginBox").style.display = "none";
         document.getElementById("appBox").style.display = "block";
         await loadConfig();
+        setDefaultDatesIfEmpty();
       } finally { btn.disabled = false; }
     }
 
@@ -646,6 +659,7 @@
           document.getElementById("loginBox").style.display = "none";
           document.getElementById("appBox").style.display = "block";
           await loadConfig();
+          setDefaultDatesIfEmpty();
           await loadRows(true);
         }
       } catch (_) {}
