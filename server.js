@@ -11,6 +11,10 @@ const PORT = process.env.PORT || 3000;
 const APP_PASSWORD = process.env.APP_PASSWORD || "change-me";
 const upload = multer({ dest: "/tmp/uploads", limits: { fileSize: 5 * 1024 * 1024 } });
 
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
 app.use(express.json());
 app.use(
   session({
@@ -18,10 +22,11 @@ app.use(
     secret: process.env.SESSION_SECRET || "change-session-secret",
     resave: false,
     saveUninitialized: false,
-    rolling: true, // optional: active request hoy tyare 1 hour reset thashe
+    rolling: true,
     cookie: {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.COOKIE_SECURE === "true",
       maxAge: 60 * 60 * 1000 // 1 hour (in ms)
     }
   })
@@ -459,6 +464,25 @@ app.post("/api/reminders/bulk-toggle", requireAuth, async (req, res) => {
   res.json({ ok: true, auto_send: autoSend, updated: result.rowCount });
 });
 
+app.delete("/api/reminders/cleanup", requireAuth, async (req, res) => {
+  const before = String(req.query.before || "").trim();
+  const includeLogs = String(req.query.logs || "") === "true";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) {
+    return res.status(400).json({ error: "before=YYYY-MM-DD required" });
+  }
+
+  const rRes = await pool.query("DELETE FROM reminders WHERE due_date < $1", [before]);
+  let lCount = 0;
+  if (includeLogs) {
+    const lRes = await pool.query(
+      "DELETE FROM message_logs WHERE (created_at AT TIME ZONE $1)::date < $2::date",
+      [getTimezone(), before]
+    );
+    lCount = lRes.rowCount;
+  }
+  res.json({ ok: true, deletedReminders: rRes.rowCount, deletedLogs: lCount });
+});
+
 async function handleManualSend(req, res) {
   const { rows } = await pool.query("SELECT * FROM reminders WHERE id = $1", [req.params.id]);
   const row = rows[0];
@@ -518,21 +542,3 @@ initDb()
     console.error("DB init failed:", err);
     process.exit(1);
   });
-app.delete("/api/reminders/cleanup", requireAuth, async (req, res) => {
-  const before = String(req.query.before || "").trim();
-  const includeLogs = String(req.query.logs || "") === "true";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) {
-    return res.status(400).json({ error: "before=YYYY-MM-DD required" });
-  }
-
-  const rRes = await pool.query("DELETE FROM reminders WHERE due_date < $1", [before]);
-  let lCount = 0;
-  if (includeLogs) {
-    const lRes = await pool.query(
-      "DELETE FROM message_logs WHERE (created_at AT TIME ZONE $1)::date < $2::date",
-      [getTimezone(), before]
-    );
-    lCount = lRes.rowCount;
-  }
-  res.json({ ok: true, deletedReminders: rRes.rowCount, deletedLogs: lCount });
-});
