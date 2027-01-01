@@ -3,7 +3,6 @@ const express = require("express");
 const session = require("express-session");
 const multer = require("multer");
 const XLSX = require("xlsx");
-const cron = require("node-cron");
 const { pool, initDb } = require("./db");
 
 const app = express();
@@ -388,11 +387,6 @@ app.post("/api/reminders/send-all", requireAuth, async (req, res) => {
   });
 });
 
-cron.schedule(
-  "0 9 * * *",
-  async () => {
-    if (isSundayIST()) {
-      console.log("[CRON] Skipping auto-send on Sunday (IST)");
       return;
     }
 
